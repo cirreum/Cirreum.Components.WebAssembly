@@ -277,6 +277,17 @@ $btn-primary-color-dark: $gray-900 !default;
 $btn-secondary-color-dark: null !default;
 $btn-secondary-outline-color-dark: null !default;
 
+// Dark-mode colour for a theme colour where it is used as text rather than as a fill:
+// .btn-outline-{color} (text and border at rest), .text-{color} and .link-{color}.
+// null keeps those on the colour's -dark value.
+$primary-text-dark: null !default;
+$success-text-dark: null !default;
+
+$theme-text-colors-dark: (
+	"primary": $primary-text-dark,
+	"success": $success-text-dark
+) !default;
+
 // Table Variants for dark mode
 $table-variants-dark: ( 
 	"primary": shift-color($primary-dark, $table-bg-scale), 

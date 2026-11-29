@@ -610,6 +610,30 @@ textarea.form-control-xs {
 			}
 		}
 		//
+		// Theme colours as text
+		//
+		@each $color, $text-color in $theme-text-colors-dark {
+			@if $text-color {
+				.text-#{$color} {
+					color: RGBA(#{to-rgb($text-color)}, var(--#{$prefix}text-opacity, 1)) if($enable-important-utilities, !important, null);
+				}
+
+				.link-#{$color} {
+					color: RGBA(#{to-rgb($text-color)}, var(--#{$prefix}link-opacity, 1)) if($enable-important-utilities, !important, null);
+					text-decoration-color: RGBA(#{to-rgb($text-color)}, var(--#{$prefix}link-underline-opacity, 1)) if($enable-important-utilities, !important, null);
+
+					@if $link-shade-percentage != 0 {
+						&:hover,
+						&:focus {
+							$text-hover-color: tint-color($text-color, $link-shade-percentage);
+							color: RGBA(#{to-rgb($text-hover-color)}, var(--#{$prefix}link-opacity, 1)) if($enable-important-utilities, !important, null);
+							text-decoration-color: RGBA(#{to-rgb($text-hover-color)}, var(--#{$prefix}link-underline-opacity, 1)) if($enable-important-utilities, !important, null);
+						}
+					}
+				}
+			}
+		}
+		//
 		// Buttons
 		//
 		@each $color, $value in $theme-colors-dark {
@@ -626,7 +650,17 @@ textarea.form-control-xs {
 			}
 
 			.btn-outline-#{$color} {
-				@if $color == 'primary' and $btn-primary-color-dark {
+				$text-color: map-get($theme-text-colors-dark, $color);
+
+				@if $text-color {
+					// Text and border at rest in the text colour; hover and active fill with the theme colour.
+					$on-fill: color-contrast($value);
+					@if $color == 'primary' and $btn-primary-color-dark {
+						$on-fill: $btn-primary-color-dark;
+					}
+					@include button-outline-variant($text-color, $on-fill, $value, $value, $on-fill);
+				}
+				@else if $color == 'primary' and $btn-primary-color-dark {
 					@include button-outline-variant($value, $btn-primary-color-dark);
 				}
 				@else if $color == 'secondary' and $btn-secondary-outline-color-dark {

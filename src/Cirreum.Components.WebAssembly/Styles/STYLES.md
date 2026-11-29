@@ -19,7 +19,7 @@ Each theme offers a unique color palette while preserving consistent component b
 | Theme | Primary | Secondary | Best For |
 |-------|---------|-----------|----------|
 | **Aspire** | `#512bd4` | `#2d3748` | Modern .NET apps, dashboards, tooling |
-| **Default** | `#2c3e50` | `#95a5a6` | Clean professional look (Flatly-inspired) |
+| **Default** | `#375a7f` | `#6c757d` | Clean professional look (Flatly-inspired) |
 | **Excel** | `#217346` | `#605e5c` | Data-heavy apps, spreadsheet-like UIs |
 | **Office** | `#d83b01` | `#605e5c` | Office 365-style branding |
 | **Outlook** | `#0f6cbd` | `#605e5c` | Email & communication interfaces |

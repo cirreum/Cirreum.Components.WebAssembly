@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-29
+
+### Added
+
+- **`$primary-text-dark` and `$success-text-dark`** — optional theme variables for the dark-mode
+  colour of a theme colour where it is used as text rather than as a fill: `btn-outline-{color}`
+  (text and border at rest; hover and active still fill with the theme colour), `.text-{color}`,
+  and `.link-{color}`. Unset by default, in which case those keep using the colour's `-dark` value
+  as before. Both feed the `$theme-text-colors-dark` map.
+
+### Changed
+
+- **Excel theme: Success is emerald (`#00856a`)**, replacing `#0e700e`. The old value was a dark
+  green close to the Excel Green primary (`#217346`), so the two were hard to tell apart. White text
+  on the new fill measures 4.6:1, as does the colour as text on white.
+
+### Fixed
+
+- **Primary used as text was unreadable in dark mode in the Default and Excel themes.** Their
+  primaries (`#375a7f`, `#217346`) are fill colours; as outline-button, `.text-primary`, or
+  `.link-primary` text they measured about 1.8:1 and 2.3:1 against a dark card. Both themes now set
+  `$primary-text-dark` to a lighter tint of the same colour (`#879cb2`, `#7aab90`), which measures
+  4.67:1 and 5.06:1 on a dark card and 5.83:1 and 6.32:1 on the page background. Fills —
+  `btn-primary`, `text-bg-primary`, active items, checked switches — are unchanged, as is light mode.
+- **Success used as text was unreadable in dark mode in the Excel theme** (about 2.6:1 on the page
+  background). The theme now sets `$success-text-dark` to `#3cc9a7`, which measures 7.93:1 there.
+- **`STYLES.md`** listed the Default theme's primary and secondary as `#2c3e50` / `#95a5a6`; they
+  are `#375a7f` / `#6c757d`.
+
+### Updated
+
+- Updated NuGet packages (.NET 10.0.15 servicing wave).
+
 ## [2.0.0] - 2026-10-27
 
 ### Breaking

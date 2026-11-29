@@ -1,5 +1,14 @@
 // Default Cirreum theme
-// Empty file - uses existing cirreum-variables values
+// Uses the cirreum-variables values, with the overrides below
 $min-contrast-ratio: 1.9 !default;
+
+//
+// Dark mode
+//
+
+// The primary ($blue, #375a7f) is a fill colour: as text on a dark surface it is about 2:1.
+// Fills keep it; text uses this lighter tint of it (tint-color(#375a7f, 40%)).
+$primary-text-dark: #879cb2 !default;
+
 $btn-primary-color-dark: #fff !default;
 $component-active-color-dark: #fff !default;
