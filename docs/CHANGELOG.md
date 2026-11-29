@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-11-29
+
+### Added
+
+- **`CollapseCard.CollapseButtonPlacement`** — places the collapse toggle button at the `Start` of
+  the header, before the title, or at the `End`, after the title and the copy button. The default
+  is `End`, which is the existing layout. At the start the chevron points right when collapsed and
+  down when expanded; at the end it keeps pointing down and up.
+
 ## [2.1.0] - 2026-11-29
 
 ### Added

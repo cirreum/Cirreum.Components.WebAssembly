@@ -52,6 +52,11 @@ public partial class CollapseCard {
 	[Parameter]
 	public ButtonColor CollapseButtonColor { get; set; } = ButtonColor.Primary;
 
+	/// <summary>
+	/// The placement of the collapse toggle button in the card-header. Default: <see cref="CollapseButtonPlacement.End"/>
+	/// </summary>
+	[Parameter]
+	public CollapseButtonPlacement CollapseButtonPlacement { get; set; } = CollapseButtonPlacement.End;
 
 	/// <summary>
 	/// Is the content current collapsed.
@@ -114,13 +119,23 @@ public partial class CollapseCard {
 			.AddClass("collapsable", when: this.Collapsable)
 			.AddClass("collapsed", when: this.Collapsable && this.IsCollapsed)
 		.Build();
+	private bool CollapseButtonAtStart =>
+		this.Collapsable && this.CollapseButtonPlacement == CollapseButtonPlacement.Start;
+	private bool CollapseButtonAtEnd =>
+		this.Collapsable && this.CollapseButtonPlacement == CollapseButtonPlacement.End;
 	private string CardHeaderCollapseBtnCss =>
 		CssBuilder.Default("btn")
 			.AddClassIfNotEmpty(this.CollapseButtonColor.ToName())
 			.AddClass("btn-xs")
 			.AddClass("border-0")
-			.AddClass("ms-1")
+			.AddClass("me-2", when: this.CollapseButtonAtStart)
+			.AddClass("ms-1", when: this.CollapseButtonAtEnd)
 		.Build();
+	// A leading toggle points at the title and turns down when open; a trailing one points down and turns up.
+	private string CollapseIconCss =>
+		this.CollapseButtonAtStart
+			? this.IsCollapsed ? "bi-chevron-right" : "bi-chevron-down"
+			: this.IsCollapsed ? "bi-chevron-down" : "bi-chevron-up";
 	private async Task ToggleCollapsed() {
 		if (this.Collapsable) {
 			this.IsCollapsed = !this.IsCollapsed;

@@ -4,19 +4,24 @@
 	<div class="@CardHeaderCss"
 		role="presentation"
 		 @onclick="ToggleCollapsed">
+		@if (CollapseButtonAtStart) {
+			<button type="button" class="@CardHeaderCollapseBtnCss" aria-label="toggle collapse">
+				<i class="bi @CollapseIconCss"></i>
+			</button>
+		}
 		@if (TitleTemplate is not null) {
 			@TitleTemplate
 		} else {
 			@Title
 		}
-		@if (ShowCopyButton || Collapsable) {
+		@if (ShowCopyButton || CollapseButtonAtEnd) {
 			<div class="ms-auto">
 				@if (ShowCopyButton) {
 					<CopyToClipboardButton Text="@ClipboardText" ButtonColor="@CollapseButtonColor" />
 				}
-				@if (Collapsable) {
+				@if (CollapseButtonAtEnd) {
 					<button type="button" class="@CardHeaderCollapseBtnCss" aria-label="toggle collapse">
-						<i class="bi @( this.IsCollapsed ? "bi-chevron-down" : "bi-chevron-up")"></i>
+						<i class="bi @CollapseIconCss"></i>
 					</button>
 				}
 			</div>
