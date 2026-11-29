@@ -59,7 +59,10 @@ $spacer: 1rem !default;
 
 // Body
 $body-color: $gray-900 !default;
-$blockquote-footer-color: #494c51;
+// Follows the colour mode: a darker shade of the theme's secondary colour on a light
+// background, a lighter tint of it on a dark one. A fixed grey that reads on a light
+// background all but disappears on a dark one.
+$blockquote-footer-color: var(--#{$prefix}secondary-text-emphasis);
 
 // Links
 $link-color: #036ac4 !default;
@@ -111,6 +114,10 @@ $badge-font-weight: 300 !default;
 
 // Tables
 $table-bg-scale: 0%;
+// Text colour of the light-mode primary table. null leaves it to the contrast function, which
+// picks black or white. A theme whose primary button carries white text on a fill the
+// function would put black on sets this to match.
+$table-primary-color: null !default;
 $table-bg: $transparent;
 $table-border-color: var(--bs-border-color-translucent);
 $table-striped-bg: rgba(var(--bs-tertiary-bg-rgb), 0.75);
@@ -274,6 +281,11 @@ $component-active-bg-dark: $primary-dark !default;
 
 // Buttons
 $btn-primary-color-dark: $gray-900 !default;
+// Hover and pressed fills for the dark-mode primary button. null leaves them to Bootstrap,
+// which darkens a fill that carries light text and lightens one that carries dark text.
+// On a pale fill that second case is close to no change, so such a theme sets its own.
+$btn-primary-hover-bg-dark: null !default;
+$btn-primary-active-bg-dark: null !default;
 $btn-secondary-color-dark: null !default;
 $btn-secondary-outline-color-dark: null !default;
 
@@ -298,6 +310,11 @@ $table-variants-dark: (
 	"danger": shift-color($danger-dark, $table-bg-scale), 
 	"light": $light, 
 	"dark": $dark, ) !default;
+
+// Text colour of the dark-mode primary table. null leaves it to the contrast function, which
+// picks black or white. Kept apart from the primary button's text colour: a table is dense
+// text, and a colour that will do for a button label can be too faint for it.
+$table-primary-color-dark: null !default;
 
 // Form checkbox/radio dark mode
 $form-check-input-checked-bg-color-dark: $primary-dark !default;

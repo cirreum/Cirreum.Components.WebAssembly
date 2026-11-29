@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-11-29
+
+### Added
+
+- **`$btn-primary-hover-bg-dark` and `$btn-primary-active-bg-dark`** — optional theme variables
+  for the dark-mode primary button's hover and pressed fills. Both are `null` by default, which
+  leaves them to Bootstrap: a fill carrying light text darkens, one carrying dark text lightens.
+  For a theme whose dark-mode primary is pale, with dark text on it, that second case is close
+  to no change, and the theme names the two fills itself. Both must be set for either to apply.
+- **`$table-primary-color` and `$table-primary-color-dark`** — optional theme variables for the
+  text colour of the primary table in light and dark mode. Both are `null` by default, which
+  keeps black or white, whichever contrasts. The table's stripes, hover and active rows, and
+  borders are derived from the text colour.
+
+- **A navbar on a theme colour: `.navbar.text-bg-{color}`.** A navbar given a `text-bg-*` class
+  takes that colour as its background and draws its brand, links, and toggler in the text colour
+  that belongs on it, in either colour mode. Bootstrap's way to a coloured navbar —
+  `bg-primary` with `data-bs-theme="dark"` — assumes a theme colour is the same in both modes:
+  inside that dark scope `bg-primary` is the dark-mode primary, which in a theme like Aspire is
+  a pale fill under white navbar text. A text input or select inside such a navbar has a
+  stronger border, keeps it on focus, and draws the focus underline in its own emphasis colour;
+  the usual underline is the primary colour, which on a primary bar is the bar itself.
+
+### Fixed
+
+- **A blockquote's attribution line was close to invisible in dark mode.** `.blockquote-footer`
+  was a fixed dark grey (`#494c51`) in every theme and both colour modes, which reads on a light
+  background and has a contrast of about 1.9:1 on a dark one. It now uses the theme's secondary
+  emphasis colour (`--bs-secondary-text-emphasis`), which follows the colour mode: a darker shade
+  of the theme's secondary colour in light mode, a lighter tint of it in dark.
+- **Active pills and dropdown items ignored a theme's dark-mode colours.** The dark-mode
+  variables for them (`$nav-pills-link-active-*-dark`, `$dropdown-link-active-*-dark`) were
+  defined and never applied, so both kept the light-mode primary in dark mode while buttons,
+  links, and list groups moved to the dark-mode one. They are applied now. It shows in the themes
+  whose dark-mode primary differs from the light one: Aspire and Aqua.
+- **Text on Aspire's dark-mode primary was white on light purple.** Aspire's dark-mode primary
+  is a light purple, and the text placed on it by active list items — and now by active pills and
+  dropdown items — was white, a contrast of 1.8:1. That text, and the primary button's, is now
+  a deep shade of the theme's accent (`#1c1333`), about 9.6:1. The button's text was the page's
+  near-black (`#1f1f1f`), which read as the page showing through the fill.
+- **The Aspire theme's dark-mode primary button barely changed on hover.** Its fill is a pale
+  purple carrying dark text, and the default hover for such a button is the same fill made a
+  little paler. Hover and pressed now move towards the theme's saturated accent, a step as
+  visible as the other themes' hover.
+- **A coloured table's text changed colour from row to row.** The text of striped, hover, and
+  active rows was chosen separately from the table's, by contrast against each row's background.
+  The table fills are the theme colours at full strength, close enough to the contrast threshold
+  that a stripe's small shift tipped the choice: white text on the table, black on its striped
+  rows, white again on hover. Every row state now uses the table's text colour, in every theme
+  and both colour modes; the row backgrounds are unchanged. On some mid-tone fills a striped or
+  hover row's contrast is now a little under the plain row's (4.7:1 to 4.0:1 at the largest).
+- **The Aspire theme's dark-mode primary table used black on pale purple.** Its text is now the
+  same deep shade of the accent as the theme's button and active-item text, and because a
+  table's stripes, hover row, and borders are its fill with some of the text colour mixed in,
+  they stay purple where they were drifting towards grey.
+- **The Aspire theme's light-mode primary table had black text where its primary button has
+  white.** On Aspire's purple, black measures a higher contrast than white (5.1:1 against 4.1:1),
+  so the table got black while the button, on the same fill, is set to white. The table now
+  matches the button.
+- **Secondary emphasis text was dim in the Aspire theme's dark mode.** Aspire's secondary colour
+  is a dark grey, so the tint every theme uses for dark-mode emphasis text left Aspire's at a
+  contrast of about 4.6:1 on the page background, against 6.2:1 or more elsewhere. Aspire now
+  tints it further, to about 6.7:1. This lightens `.text-secondary-emphasis` and the text of
+  secondary alerts and list items in Aspire's dark mode, as well as the blockquote attribution.
+
 ## [2.2.0] - 2026-11-29
 
 ### Added

@@ -63,7 +63,14 @@
 		}
 
 		@each $color, $value in $table-variants-dark {
-			@include table-variant($color, $value);
+			// The text colour is always passed here, so the light-mode choice for the primary
+			// table is never picked up for the dark one.
+			@if $color == 'primary' and $table-primary-color-dark {
+				@include table-variant($color, $value, $table-primary-color-dark);
+			}
+			@else {
+				@include table-variant($color, $value, color-contrast(opaque($body-bg, $value)));
+			}
 		}
 		// Component overrides
 		--#{$prefix}component-active-color: #{$component-active-color-dark};
@@ -129,6 +136,56 @@ html[data-bs-theme=dark] {
 	&:hover,
 	&:focus {
 		text-decoration: none;
+	}
+}
+
+// Navbars on a theme colour
+//
+// .text-bg-{color} gives a navbar that colour as its background and the text colour that
+// belongs on it, in either colour mode. The navbar's own colours follow that text colour
+// rather than assuming a light or a dark bar.
+//
+// data-bs-theme="dark" on a navbar is Bootstrap's way to the same end, and only holds while
+// a theme colour is the same in both modes: inside it, .bg-primary is the dark-mode primary.
+.navbar[class*="text-bg-"] {
+	--#{$prefix}navbar-color: color-mix(in srgb, currentColor 90%, transparent);
+	--#{$prefix}navbar-hover-color: currentColor;
+	--#{$prefix}navbar-active-color: currentColor;
+	--#{$prefix}navbar-disabled-color: color-mix(in srgb, currentColor 50%, transparent);
+	--#{$prefix}navbar-brand-color: currentColor;
+	--#{$prefix}navbar-brand-hover-color: currentColor;
+	--#{$prefix}navbar-toggler-border-color: color-mix(in srgb, currentColor 25%, transparent);
+
+	// The toggler's icon is an image with its line colour drawn in: dark lines in light mode,
+	// light lines in dark. Used as a mask over the text colour instead, it is whatever
+	// colour the bar's text is.
+	.navbar-toggler-icon {
+		background-color: currentColor;
+		background-image: none;
+		-webkit-mask: var(--#{$prefix}navbar-toggler-icon-bg) center / 100% no-repeat;
+		mask: var(--#{$prefix}navbar-toggler-icon-bg) center / 100% no-repeat;
+	}
+
+	// A control's focus underline is the primary colour, which on a primary bar is the bar
+	// itself. A border in the control's own emphasis colour marks focus whatever the bar is.
+	// A control on a colour: the focus underline is normally the primary colour, which on a
+	// primary bar is the bar itself and reads as the control changing size. Here the border
+	// holds still and the underline is drawn in the control's own emphasis colour, the bottom
+	// border with it so the two read as one edge. The border is a step towards that colour at
+	// rest, so the corners where it meets the underline do not show as a pale notch.
+	.form-control,
+	.form-select {
+		border-color: rgba(var(--#{$prefix}emphasis-color-rgb), .4);
+
+		&:focus {
+			border-color: rgba(var(--#{$prefix}emphasis-color-rgb), .4);
+			border-bottom-color: rgba(var(--#{$prefix}emphasis-color-rgb), .75);
+			box-shadow: inset 0 -2px 0 0 rgba(var(--#{$prefix}emphasis-color-rgb), .75);
+		}
+	}
+
+	.form-control-xs:focus {
+		box-shadow: inset 0 -2px 0 -1px rgba(var(--#{$prefix}emphasis-color-rgb), .75);
 	}
 }
 
@@ -638,7 +695,21 @@ textarea.form-control-xs {
 		//
 		@each $color, $value in $theme-colors-dark {
 			.btn-#{$color} {
-				@if $color == 'primary' and $btn-primary-color-dark {
+				@if $color == 'primary' and $btn-primary-color-dark and $btn-primary-hover-bg-dark and $btn-primary-active-bg-dark {
+					// The theme names its own hover and pressed fills.
+					@include button-variant(
+						$value,
+						$value,
+						$btn-primary-color-dark,
+						$hover-background: $btn-primary-hover-bg-dark,
+						$hover-border: $btn-primary-hover-bg-dark,
+						$hover-color: $btn-primary-color-dark,
+						$active-background: $btn-primary-active-bg-dark,
+						$active-border: $btn-primary-active-bg-dark,
+						$active-color: $btn-primary-color-dark
+					);
+				}
+				@else if $color == 'primary' and $btn-primary-color-dark {
 					@include button-variant($value, $value, $btn-primary-color-dark);
 				}
 				@else if $color == 'secondary' and $btn-secondary-color-dark {
@@ -726,7 +797,20 @@ textarea.form-control-xs {
 			--#{$prefix}list-group-active-color: #{$list-group-active-color-dark};
 			--#{$prefix}list-group-active-bg: #{$list-group-active-bg-dark};
 		}
-		// Continue for other components...
+		//
+		// Nav Pills
+		//
+		.nav-pills {
+			--#{$prefix}nav-pills-link-active-color: #{$nav-pills-link-active-color-dark};
+			--#{$prefix}nav-pills-link-active-bg: #{$nav-pills-link-active-bg-dark};
+		}
+		//
+		// Dropdowns
+		//
+		.dropdown-menu {
+			--#{$prefix}dropdown-link-active-color: #{$dropdown-link-active-color-dark};
+			--#{$prefix}dropdown-link-active-bg: #{$dropdown-link-active-bg-dark};
+		}
 	}
 }
 //

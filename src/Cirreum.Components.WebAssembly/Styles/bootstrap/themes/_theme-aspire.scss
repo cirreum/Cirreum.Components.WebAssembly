@@ -18,6 +18,8 @@ $warning: #E9835E !default; // Amber
 $danger: #BC2F32 !default; // Red
 
 $btn-primary-color: #fff !default;
+// The primary table matches the primary button. By contrast alone it would get black.
+$table-primary-color: #fff !default;
 
 $link-color: #c299ff !default;
 $link-hover-color: #9151eb !default;
@@ -31,8 +33,17 @@ $primary-dark: #d6aeff !default; // Light purple for dark backgrounds
 $link-color-dark: #cca3ff !default; // Aspire dark mode foreground rest
 $link-hover-color-dark: #f9d4ff !default; // Aspire dark mode foreground hover
 
+// Text on the dark-mode primary
+// The dark-mode primary is a light purple, so what sits on it is dark; white on it has a
+// contrast of 1.8:1. A deep shade of the accent itself, rather than the page's near-black,
+// which reads as the page showing through the fill.
+$on-primary-dark: shade-color($primary, 80%) !default;
+
 // Base Component Colors
-$component-active-color-dark: #fff !default;
+$component-active-color-dark: $on-primary-dark !default;
+
+// Tables
+$table-primary-color-dark: $on-primary-dark !default;
 
 
 // Background subtles
@@ -43,7 +54,16 @@ $info-bg-subtle-dark: shade-color($info, 90%) !default;
 $warning-bg-subtle-dark: shade-color($warning, 80%) !default;
 $danger-bg-subtle-dark: shade-color($danger, 90%) !default;
 
+// Text emphasis
+// Secondary is a dark grey here, so the usual 40% tint leaves its dark-mode emphasis text
+// dimmer than in the other themes. Lightened further to read as theirs does.
+$secondary-text-emphasis-dark: tint-color($secondary, 55%) !default;
+
 // Buttons
-$btn-primary-color-dark: #1f1f1f !default;
+$btn-primary-color-dark: $on-primary-dark !default;
+// The fill is pale and its text dark, so the default hover — a little paler still — barely
+// shows. Hover and pressed move towards the saturated accent instead.
+$btn-primary-hover-bg-dark: mix($primary, $primary-dark, 35%) !default;
+$btn-primary-active-bg-dark: mix($primary, $primary-dark, 60%) !default;
 $btn-secondary-outline-color-dark: tint-color($secondary, 25%) !default;
 

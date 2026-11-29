@@ -1,0 +1,44 @@
+// Cirreum's versions of Bootstrap mixins. Imported after Bootstrap's, so these are the ones
+// every later @include resolves to.
+
+// Table variants
+//
+// Bootstrap picks the text colour of the striped, hover and active rows separately from the
+// table's own, each by contrast against that row's background. Its table fills are pale
+// (-80%), where that always lands on the same colour. Ours are the theme colours at full
+// strength, and a mid-tone fill sits close enough to the contrast threshold that the small
+// shift a stripe makes can tip it the other way: white text on the table, black on its
+// striped rows, white again on hover.
+//
+// One text colour for every row state. It is $color when given; otherwise the theme's own
+// choice for the light-mode primary table ($table-primary-color) when it has made one;
+// otherwise black or white, whichever contrasts with the fill. The row backgrounds and the
+// border are the fill with some of that colour mixed in, as in Bootstrap.
+@mixin table-variant($state, $background, $color: null) {
+	@if not $color and $state == "primary" and $table-primary-color {
+		$color: $table-primary-color;
+	}
+	@if not $color {
+		$color: color-contrast(opaque($body-bg, $background));
+	}
+
+	.table-#{$state} {
+		$hover-bg: mix($color, $background, percentage($table-hover-bg-factor));
+		$striped-bg: mix($color, $background, percentage($table-striped-bg-factor));
+		$active-bg: mix($color, $background, percentage($table-active-bg-factor));
+		$table-border-color: mix($color, $background, percentage($table-border-factor));
+
+		--#{$prefix}table-color: #{$color};
+		--#{$prefix}table-bg: #{$background};
+		--#{$prefix}table-border-color: #{$table-border-color};
+		--#{$prefix}table-striped-bg: #{$striped-bg};
+		--#{$prefix}table-striped-color: #{$color};
+		--#{$prefix}table-active-bg: #{$active-bg};
+		--#{$prefix}table-active-color: #{$color};
+		--#{$prefix}table-hover-bg: #{$hover-bg};
+		--#{$prefix}table-hover-color: #{$color};
+
+		color: var(--#{$prefix}table-color);
+		border-color: var(--#{$prefix}table-border-color);
+	}
+}
