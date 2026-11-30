@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- **`data-grid-interactive`.** An attribute for an element inside a `DataGrid` cell or row
+  details that takes its own clicks and keys but is not one of the controls the grid recognises
+  by itself: a link, a button, an input, a select, a text area, a label, or an element with one
+  of the common control roles.
+
+### Changed
+
+- **A click on a control inside a `DataGrid` row is no longer a click on the row.** Clicking a
+  checkbox, an input, a select, a link, a button, or a label in a cell also ran the row's own
+  click: it raised `OnRowClicked`, changed the row selection, and, when it was a different row
+  from the current one, moved focus to the row. So the first click into a text field in
+  another row did not land in the field, and a double-click on a checkbox opened the row's
+  details. The click now belongs to the control alone. Since 2.0.0 the row click ran for these
+  deliberately; a consumer who relied on a button or link in a cell also selecting its row
+  selects the row in that control's own handler.
+
+### Fixed
+
+- **The `DataGrid` took keys away from controls inside it.** Its keyboard handling covers the
+  whole table body, the row details included, and acted on every key it knows wherever the key
+  was pressed. In a text field, a text area, or a select inside a cell or a row's details, Home
+  and End did not move the caret, the arrow keys moved through the rows, Escape cleared the
+  row selection, and Ctrl+A selected every row instead of the text. Keys pressed in an editable
+  control are now left to it.
+- **Shift or Ctrl with a click did nothing inside a control in a `DataGrid`** that allows row
+  selection. The grid cancels that mouse press so that extending the row selection does not
+  also select the text between the rows, and it cancelled it everywhere in the table. A
+  shift-click in a text field now extends the text selection.
+- **Arrow keys in a dropdown could stop the application after its items changed.** An item
+  added itself to its dropdown's list when it was created and was never removed from it. Once
+  an item was no longer rendered, the arrow keys could reach it and try to focus an element
+  that was gone, which raised an unhandled `JSException` ("Unable to focus an invalid
+  element") and showed the Blazor error bar. An item now leaves the list when it is removed.
+  Any dropdown whose items come from a list that can shrink was exposed, the `Tabs` overflow
+  dropdown among them.
+- **The active item could move to the wrong row when a dropdown's items changed.** A list
+  rendered without `@key` reuses its item components by position, so removing or inserting an
+  item gives the remaining components new values. The dropdown tracked the active item by
+  component, so with `IsDropMenu="false"` the active state stayed on a row that now showed a
+  different value. The active item is found again by value whenever an item's value changes.
+- **The arrow keys could visit a dropdown's items out of order.** The keyboard moved through the
+  items in the order they were created. That matches the order on screen until an item is
+  created between others — a list rendered with `@key`, an item shown by a condition, or
+  items from more than one loop — after which the new item was reached last. The order is now
+  read from the menu itself, so focus moves through the items as they appear.
+- **An arrow key on a dropdown with no items** could raise an unhandled exception; it now does
+  nothing.
+- **A pack with no build before it could produce a package without its scripts.** The scripts
+  compiled from TypeScript are not in the repository, and which files a package holds is settled
+  before they are compiled. `dotnet pack` on a fresh clone gave a package with none of the
+  twelve, and no warning. The published packages were never affected: the publish workflow
+  builds and then packs. Such a pack now fails with `CIRPACK001`, naming the scripts and saying
+  to build first.
+- **A dropdown item used outside a dropdown** now says so: it threw an `Exception` whose message
+  blamed a mismatched `TItemType`. It throws an `InvalidOperationException` naming both causes.
+- **A selection dropdown did not follow its `SelectedValue` when the parent changed it.** With
+  `IsDropMenu="false"`, the active item was set when the items were first rendered and on a
+  click, and never again: a parent that later supplied a different `SelectedValue` left the
+  active item, and anything drawn from `IsActive`, on the old one. The active item now follows
+  the parameter when the parent supplies a different value. A parent that supplies the same
+  value on every render — a constant used as the initial selection — is unaffected, so a
+  selection the user made is not reset.
+
 ## [2.3.0] - 2026-11-29
 
 ### Added

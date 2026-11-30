@@ -24,8 +24,27 @@ interface ResizeHandle extends HTMLElement {
 	_columnState: ColumnState;
 }
 
+// A control a consumer placed in a cell or in a row's details has its own mouse and keyboard.
+// A click on one is not a click on the row, and the keys pressed in an editable one are not
+// navigation through the grid. `data-grid-interactive` marks anything else that should count.
+const INTERACTIVE_CONTROLS = [
+	'a[href]', 'button', 'input', 'select', 'textarea', 'label', 'summary',
+	'[contenteditable=""]', '[contenteditable="true"]',
+	'[role="button"]', '[role="checkbox"]', '[role="switch"]', '[role="radio"]', '[role="link"]',
+	'[role="menuitem"]', '[role="option"]', '[role="tab"]', '[role="textbox"]', '[role="combobox"]',
+	'[data-grid-interactive]'
+].join(',');
+
+const EDITABLE_CONTROLS = [
+	'input', 'select', 'textarea',
+	'[contenteditable=""]', '[contenteditable="true"]',
+	'[role="textbox"]', '[role="combobox"]',
+	'[data-grid-interactive]'
+].join(',');
+
 class DataGrid {
 	private tableElement: HTMLTableElement;
+	private lastClickWasOnControl = false;
 	private options: Required<DataGridConfig>;
 	private columnStates = new Map<string, ColumnState>();
 	private resizeObserver?: ResizeObserver;
@@ -44,6 +63,8 @@ class DataGrid {
 		pointerDown: this.handlePointerDown.bind(this),
 		doubleClick: this.handleDoubleClick.bind(this),
 		keyDown: this.handleRowKeyDown.bind(this),
+		click: this.handleClickCapture.bind(this),
+		mouseDown: this.handleMouseDown.bind(this),
 		resizeObserver: this.updateFooterJustifyContent.bind(this)
 	};
 
@@ -59,6 +80,10 @@ class DataGrid {
 
 		// Only initialize columns state, don't attach handlers automatically
 		this.initializeColumns();
+
+		// In the capture phase, so the note is taken before the row's own click handler runs.
+		this.tableElement.addEventListener('click', this.boundHandlers.click, true);
+		this.tableElement.addEventListener('mousedown', this.boundHandlers.mouseDown);
 
 		// Set up keyboard handler if provided
 		if (keyDownHandler) {
@@ -363,8 +388,35 @@ class DataGrid {
 			tbody.addEventListener('keydown', this.boundHandlers.keyDown);
 		}
 	}
+	// Controls inside rows
+	private controlAt(target: EventTarget | null, selector: string): Element | null {
+		if (!(target instanceof Element)) return null;
+		const control = target.closest(selector);
+		// One inside a row of this table: not something the table itself sits within.
+		return control && control !== this.tableElement && this.tableElement.contains(control)
+			? control
+			: null;
+	}
+	private handleClickCapture(event: MouseEvent): void {
+		this.lastClickWasOnControl = this.controlAt(event.target, INTERACTIVE_CONTROLS) !== null;
+	}
+	public wasLastClickOnControl(): boolean {
+		return this.lastClickWasOnControl;
+	}
+	private handleMouseDown(event: MouseEvent): void {
+		// Shift or Ctrl with a click extends the row selection, and would also select the text
+		// between the rows. Not inside a control, where it is how text is selected.
+		if (!(event.shiftKey || event.ctrlKey)) return;
+		if (this.tableElement.dataset.rowSelection !== 'true') return;
+		if (this.controlAt(event.target, INTERACTIVE_CONTROLS)) return;
+		event.preventDefault();
+	}
+
 	private handleRowKeyDown(event: KeyboardEvent): void {
 		if (this.isDisposed || !this.dotNetRef) return;
+
+		// The arrow keys, Home, End, Escape and Ctrl+A belong to an editable control.
+		if (this.controlAt(event.target, EDITABLE_CONTROLS)) return;
 
 		const keyActions: Record<string, () => void> = {
 			'PageDown': () => this.dotNetRef!.invokeMethodAsync('HandlePageDown'),
@@ -449,6 +501,9 @@ class DataGrid {
 		// Cancel any in-progress resize
 		this.activeResizeController?.abort();
 		this.activeResizeController = null;
+
+		this.tableElement.removeEventListener('click', this.boundHandlers.click, true);
+		this.tableElement.removeEventListener('mousedown', this.boundHandlers.mouseDown);
 
 		// Remove all features
 		this.removeColumnResizeHandlers();
@@ -536,6 +591,11 @@ export function addRowKeyDownHandler(tableElement: HTMLTableElement, dotNetRef: 
 export function removeRowKeyDownHandler(tableElement: HTMLTableElement): void {
 	const grid = dataGridRegistry.get(tableElement);
 	grid?.removeRowKeyDownHandler();
+}
+
+export function wasLastClickOnControl(tableElement: HTMLTableElement): boolean {
+	const grid = dataGridRegistry.get(tableElement);
+	return grid ? grid.wasLastClickOnControl() : false;
 }
 
 export function addGridFooterResizer(tableElement: HTMLTableElement): void {

@@ -176,6 +176,45 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 
 	private IDropdownItemInternal<TItemType>? activeItem;
 
+	// The selected value the parent last supplied. A parent often supplies a constant as the
+	// initial value and follows the selection through SelectedValueChanged, so the active item
+	// follows the parameter only when the parent supplies a different value, never because it
+	// supplied the same one again.
+	private bool hasSuppliedSelectedValue;
+	private TItemType suppliedSelectedValue = default!;
+
+	/// <inheritdoc/>
+	public override Task SetParametersAsync(ParameterView parameters) {
+
+		if (parameters.TryGetValue<TItemType>(nameof(this.SelectedValue), out var supplied)) {
+
+			var changed = this.hasSuppliedSelectedValue
+				&& !EqualityComparer<TItemType>.Default.Equals(this.suppliedSelectedValue, supplied);
+
+			this.hasSuppliedSelectedValue = true;
+			this.suppliedSelectedValue = supplied;
+
+			// Before the render the new parameters cause, so the items draw the new selection.
+			if (changed && this.IsDropMenu is false) {
+				this.SyncActiveItem(supplied);
+			}
+
+		}
+
+		return base.SetParametersAsync(parameters);
+
+	}
+
+	private void SyncActiveItem(TItemType value) {
+		var item = this.GetItemFromValue(value);
+		if (item is not null) {
+			this.SetActiveItem(item);
+			return;
+		}
+		this.activeItem?.SetIsActive(false);
+		this.activeItem = null;
+	}
+
 	/// <inheritdoc/>
 	public async Task ToggleAsync() {
 		if (this.IsShowing) {
@@ -392,11 +431,35 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	protected ElementReference PopperRef { get; set; }
 	protected ElementReference TargetElement { get; set; }
 
-	private async ValueTask FocusItemAsync(int index, bool preventScroll = false) {
+	// The items in the order they appear in the menu, which is the order the keyboard moves
+	// through them. The list holds them in the order they were created, and the two differ
+	// once an item is created between others: a keyed list, an item shown by a condition, or
+	// items from more than one loop. So the order is read from the page.
+	private List<IDropdownItemInternal<TItemType>> GetItemsInMenuOrder() {
 
-		var item = this.InternalItems[index];
+		if (this.module is null || this.isConnected is false || this.InternalItems.Count < 2) {
+			return [.. this.InternalItems];
+		}
 
-		await item.FocusAsync(preventScroll);
+		var ids = this.module.Invoke<string[]>("GetItemOrder", this.ElementId);
+		if (ids is null || ids.Length == 0) {
+			return [.. this.InternalItems];
+		}
+
+		var byId = new Dictionary<string, IDropdownItemInternal<TItemType>>(this.InternalItems.Count);
+		foreach (var item in this.InternalItems) {
+			byId[item.Id] = item;
+		}
+
+		// An item the page does not hold cannot take focus, so it is left out.
+		List<IDropdownItemInternal<TItemType>> ordered = new(ids.Length);
+		foreach (var id in ids) {
+			if (byId.TryGetValue(id, out var item)) {
+				ordered.Add(item);
+			}
+		}
+
+		return ordered;
 
 	}
 
@@ -464,6 +527,23 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 			if (ItemComparer.Compare(this.SelectedValue, item.Value) == 0) {
 				this.SetActiveItem(item);
 			}
+		}
+	}
+
+	// An item that is no longer rendered must leave the list: the keyboard handlers walk it and
+	// focus what they find, and focusing an element that is gone is an unhandled error.
+	internal void UnregisterItem(IDropdownItemInternal<TItemType> item) {
+		this.InternalItems.Remove(item);
+		if (ReferenceEquals(this.activeItem, item)) {
+			this.activeItem = null;
+		}
+	}
+
+	// The active item is the one whose value is the selected value, so it is looked for again
+	// when an item's value changes.
+	internal void HandleItemValueChanged() {
+		if (this.IsDropMenu is false) {
+			this.SyncActiveItem(this.SelectedValue);
 		}
 	}
 
@@ -536,23 +616,24 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	private async Task<bool> FocusPreviousItem() => await this.FocusAdjacentItem(-1);
 	private async Task<bool> FocusAdjacentItem(int direction) {
 
-		if (this.InternalItems == null || this.InternalItems.Count == 0) {
+		var items = this.GetItemsInMenuOrder();
+		if (items.Count == 0) {
 			return false;
 		}
 
 		// Find the index of the currently focused item
-		var focusIndex = this.InternalItems.FindIndex(item => item.IsFocused);
+		var focusIndex = items.FindIndex(item => item.IsFocused);
 
 		// If no focused item is found, focus the first non-disabled item
 		if (focusIndex == -1) {
-			focusIndex = this.InternalItems.FindIndex(item => !item.IsDisabled);
+			focusIndex = items.FindIndex(item => !item.IsDisabled);
 
 			// If no non-disabled item is found, return
 			if (focusIndex == -1) {
 				return false;
 			}
 
-			await this.FocusItemAsync(focusIndex);
+			await items[focusIndex].FocusAsync(false);
 			return true;
 		}
 
@@ -561,10 +642,10 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		var wrappedAround = false;
 		do {
 
-			newIndex = (newIndex + direction + this.InternalItems.Count) % this.InternalItems.Count;
+			newIndex = (newIndex + direction + items.Count) % items.Count;
 
 			// Check if we've wrapped around
-			if ((direction == 1 && newIndex == 0) || (direction == -1 && newIndex == this.InternalItems.Count - 1)) {
+			if ((direction == 1 && newIndex == 0) || (direction == -1 && newIndex == items.Count - 1)) {
 				if (wrappedAround) {
 					// If we've wrapped around again, it means no suitable item was found
 					break;
@@ -573,7 +654,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 				wrappedAround = true;
 			}
 
-		} while (this.InternalItems[newIndex].IsDisabled && newIndex != focusIndex);
+		} while (items[newIndex].IsDisabled && newIndex != focusIndex);
 
 
 		// If we have circled back to the original active item...
@@ -582,7 +663,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		}
 
 		// select the next item...
-		await this.FocusItemAsync(newIndex);
+		await items[newIndex].FocusAsync(false);
 		return true;
 
 	}
@@ -599,7 +680,10 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 
 			if (this.InternalItems.Any(i => i.IsFocused) is false) {
 				// start with the last item
-				await this.FocusItemAsync(this.InternalItems.Count - 1);
+				var items = this.GetItemsInMenuOrder();
+				if (items.Count > 0) {
+					await items[^1].FocusAsync(false);
+				}
 				return;
 			}
 
@@ -619,7 +703,10 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 
 			if (this.InternalItems.Any(i => i.IsFocused) is false) {
 				// start with the first item
-				await this.FocusItemAsync(0);
+				var items = this.GetItemsInMenuOrder();
+				if (items.Count > 0) {
+					await items[0].FocusAsync(false);
+				}
 				return;
 			}
 
@@ -654,7 +741,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 				return;
 			}
 			var focusedItem = this.InternalItems.FirstOrDefault(i => i.Id == id);
-			var lastItem = this.InternalItems.LastOrDefault();
+			var lastItem = this.GetItemsInMenuOrder().LastOrDefault();
 			if (direction && focusedItem is not null && lastItem is not null && focusedItem.Id == lastItem.Id) {
 				await this.HideAsync();
 			}

@@ -132,6 +132,12 @@ class KeyHandler {
 
 	}
 
+	// The ids of the items in the menu, in the order they appear in it.
+	itemIds(): string[] {
+		return Array.from(this._toggleMenu.querySelectorAll<HTMLElement>(".dropdown-item[id]"))
+			.map(item => item.id);
+	}
+
 	savePreviousFocus() {
 		const exitingFocusedElement = document.activeElement as HTMLElement | null;
 		if (exitingFocusedElement) {
@@ -178,6 +184,13 @@ export function RestoreFocusedElement(id: string): void {
 	if (handler) {
 		handler.restorePreviousFocus();
 	}
+}
+export function GetItemOrder(id: string): string[] {
+	if (!id) {
+		throw "[ DropdpwnButton | GetItemOrder ] missing id.";
+	}
+	var handler = registeredDropdowns.get(id);
+	return handler ? handler.itemIds() : [];
 }
 export function Disconnect(id: string): void {
 	if (!id) {

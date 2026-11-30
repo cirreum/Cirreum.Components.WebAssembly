@@ -10,5 +10,9 @@ wwwroot/js/cirreum-interop.js.map
 wwwroot/js/clickDetector.js
 wwwroot/js/clickDetector.js.map
 
+#exclude the scripts compiled from each component's .razor.ts
+#(a component script written by hand, with no .ts beside it, needs an exception here)
+Components/**/*.razor.js
+
 #exclude all *.js.map files
 *.js.map

@@ -80,7 +80,7 @@
 					   aria-rowcount="@VisibleItems.Count"
 					   aria-colcount="@VisibleColumnCount"
 					   style="@TableStyle"
-					   @onmousedown="EventUtil.AsNonRenderingEventHandler<MouseEventArgs>(OnMouseDownHandler)" @onmousedown:preventDefault=@preventSelectionOnShiftCtl>
+					   data-row-selection="@(SelectionType != SelectionType.None ? "true" : null)">
 					<thead class="@HeadCss">
 						@_renderColumnHeaders
 					</thead>

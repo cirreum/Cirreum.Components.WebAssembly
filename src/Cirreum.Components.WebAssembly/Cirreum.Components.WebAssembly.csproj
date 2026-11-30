@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor" InitialTargets="NoteMissingCompiledScripts">
 
 	<PropertyGroup>
 		<RootNamespace>Cirreum</RootNamespace>
@@ -51,6 +51,24 @@
 	<ItemGroup>
 	  <Folder Include="wwwroot\css\" />
 	</ItemGroup>
+
+	<!-- A pack needs the compiled scripts to have been on disk before it started.
+
+	     The scripts compiled from TypeScript are not in the repository. Which files a package
+	     holds is settled when the build begins, before the TypeScript is compiled, so a pack
+	     with no build before it would hold none of them and say nothing. The first target notes
+	     what is missing as the build begins; the second stops a pack that began without them.
+	     Build, then pack, as the publish workflow does. -->
+	<Target Name="NoteMissingCompiledScripts">
+		<ItemGroup>
+			<_ScriptSource Include="@(None);@(Content)" Condition="'%(Extension)' == '.ts' AND !$([System.String]::Copy('%(Filename)').EndsWith('.d'))" />
+			<_CompiledScript Include="@(_ScriptSource->'%(RootDir)%(Directory)%(Filename).js')" />
+			<_CompiledScriptMissingAtStart Include="@(_CompiledScript)" Condition="!Exists('%(FullPath)')" />
+		</ItemGroup>
+	</Target>
+	<Target Name="FailPackWithoutCompiledScripts" BeforeTargets="GenerateNuspec" Condition="'@(_CompiledScriptMissingAtStart)' != ''">
+		<Error Code="CIRPACK001" Text="This pack began without @(_CompiledScriptMissingAtStart->Count()) compiled script(s), so the package would not contain them. Run 'dotnet build' and then 'dotnet pack' again. Missing when the build began: @(_CompiledScriptMissingAtStart->'%(Filename)%(Extension)', ', ')" />
+	</Target>
 
 	<!-- NOTE: This fix is Linux-only (see Condition) - applying broadly breaks Blazor Server/Web -->
 	<!-- SDK 9.0.300 Broken with WASM Standalone Razor JS Modules -->

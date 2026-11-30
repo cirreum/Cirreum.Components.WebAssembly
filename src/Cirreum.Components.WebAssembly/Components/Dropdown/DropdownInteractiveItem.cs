@@ -3,7 +3,7 @@
 using Microsoft.AspNetCore.Components;
 
 [CascadingTypeParameter(nameof(TItemType))]
-public abstract class DropdownInteractiveItem<TItemType> : ComponentBase, IDropdownItemInternal<TItemType> {
+public abstract class DropdownInteractiveItem<TItemType> : ComponentBase, IDropdownItemInternal<TItemType>, IDisposable {
 
 	[CascadingParameter]
 	protected DropdownBase<TItemType> Dropdown { get; set; } = default!;
@@ -65,12 +65,37 @@ public abstract class DropdownInteractiveItem<TItemType> : ComponentBase, IDropd
 		await this.Dropdown.HandleItemSelectionAsync(this);
 	}
 
+	// The value this item last told its dropdown about. A list rendered without @key reuses its
+	// item components by position, so an item's value can change after it is created.
+	private bool _isRegistered;
+	private TItemType _registeredValue = default!;
+
 	protected override void OnInitialized() {
 		base.OnInitialized();
 		if (this.Dropdown is null) {
-			throw new Exception("DropdownItem 'Value' doesn't match the parent's Dropdown 'TItemType'.");
+			throw new InvalidOperationException(
+				"A dropdown item must be placed inside a dropdown whose TItemType is the type of the item's Value.");
 		}
+		this._registeredValue = this.Value;
 		this.Dropdown.RegisterItem(this);
+		this._isRegistered = true;
+	}
+
+	protected override void OnParametersSet() {
+		base.OnParametersSet();
+		if (this._isRegistered
+			&& !EqualityComparer<TItemType>.Default.Equals(this._registeredValue, this.Value)) {
+			this._registeredValue = this.Value;
+			this.Dropdown.HandleItemValueChanged();
+		}
+	}
+
+	void IDisposable.Dispose() {
+		if (this._isRegistered) {
+			this._isRegistered = false;
+			this.Dropdown.UnregisterItem(this);
+		}
+		GC.SuppressFinalize(this);
 	}
 
 }

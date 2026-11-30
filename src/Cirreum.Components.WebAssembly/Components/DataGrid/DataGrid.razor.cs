@@ -474,21 +474,12 @@ public partial class DataGrid<TData> {
 		}
 	}
 
-	private bool preventSelectionOnShiftCtl = false;
-	private void OnMouseDownHandler(MouseEventArgs eventArgs) {
-		// https://stackoverflow.com/questions/60348208/c-sharp-blazor-how-to-prevent-specific-key-on-input-like-in-js-with-e-preventde
-		// how to prevent text selection when Shift/Ctl Key is pressed
-		var newValue = eventArgs.ShiftKey || eventArgs.CtrlKey;
-		if (this.SelectionType == SelectionType.None) {
-			newValue = false;
-		}
-		if (this.preventSelectionOnShiftCtl == newValue) {
-			// true == true, or false == false = no change...
-			return;
-		}
-		this.preventSelectionOnShiftCtl = newValue;
-		this.Update();
-	}
+	// A click on a control a consumer placed in a cell — a checkbox, an input, a link, a
+	// button — is the control's and not the row's. The click event carries no target, so the
+	// grid's script notes it as the click passes down to the control.
+	private bool IsClickOnControl() =>
+		this.module is not null
+		&& this.module.Invoke<bool>(JS_WAS_LAST_CLICK_ON_CONTROL, this.GridTableRef);
 
 	internal void HandleContextMenuItemSelected(IMenuItem menuItem) {
 		if (this.contextMenuDataHasValue && this.contextMenuData is not null) {
@@ -515,6 +506,11 @@ public partial class DataGrid<TData> {
 	}
 
 	private async Task OnRowClickHandlerAsync(MouseEventArgs eventArgs, TData rowData, int rowIndex) {
+
+		if (this.IsClickOnControl()) {
+			return;
+		}
+
 		if (eventArgs.Detail == 2) {
 			var changedState = false;
 			try {
@@ -1882,6 +1878,7 @@ public partial class DataGrid<TData> {
 	private const string JS_COLUMNS_REMOVE_RESIZE = "removeColumnResizeHandlers";
 	private const string JS_FOOTER_ADD_RESIZE = "addGridFooterResizer";
 	private const string JS_FOOTER_REMOVE_RESIZE = "removeGridFooterResizer";
+	private const string JS_WAS_LAST_CLICK_ON_CONTROL = "wasLastClickOnControl";
 
 	internal bool IsTableLayoutFixed {
 		get {
