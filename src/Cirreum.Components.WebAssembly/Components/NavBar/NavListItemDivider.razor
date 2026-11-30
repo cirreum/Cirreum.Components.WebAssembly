@@ -1,18 +1,26 @@
 @namespace Cirreum.Components
 
-@if (IsReactive) { 
+@if (IsReactive) {
 	<li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
-		<div class="vr d-none d-lg-flex h-100 mx-lg-2 text-white"></div>
-		<hr class="d-lg-none my-2 text-white-50">
+		<div class="vr d-none d-lg-flex h-100 mx-lg-2"></div>
+		<hr class="d-lg-none my-2">
 	</li>
 } else {
 	<li class="nav-item py-2 col-auto">
-		<div class="vr d-flex h-100 mx-2 text-white"></div>
+		<div class="vr d-flex h-100 mx-2"></div>
 	</li>
 }
 
 @code {
 
+	/// <summary>
+	/// Gets or sets a value indicating whether the divider changes with the width of the page.
+	/// </summary>
+	/// <value>
+	/// <see langword="true"/> for a vertical rule on a wide page that becomes a horizontal line
+	/// where the navbar collapses; <see langword="false"/> for a vertical rule at every width.
+	/// The default is <see langword="true"/>.
+	/// </value>
 	[Parameter]
 	public bool IsReactive { get; set; } = true;
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-11-30
+
+### Fixed
+
+- **`NavListItemDivider` was white whatever the navbar.** Its rule, and the line it becomes
+  where the navbar collapses, were given a fixed white colour, so on a light navbar the divider
+  could not be seen. It now takes the colour of the text around it, as a `vr` and an `hr` do
+  by themselves, and shows on a light or a dark navbar in either colour mode.
+
 ## [2.4.0] - 2026-11-30
 
 ### Added

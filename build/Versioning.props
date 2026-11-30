@@ -6,7 +6,7 @@
 		<!-- Default version components (used when Version is not passed externally) -->
 		<MajorProductVersion Condition="'$(MajorProductVersion)' == ''">2</MajorProductVersion>
 		<MinorProductVersion Condition="'$(MinorProductVersion)' == ''">4</MinorProductVersion>
-		<PatchProductVersion Condition="'$(PatchProductVersion)' == ''">0</PatchProductVersion>
+		<PatchProductVersion Condition="'$(PatchProductVersion)' == ''">1</PatchProductVersion>
 
 		<!-- Build VersionPrefix from components if not set -->
 		<VersionPrefix Condition="'$(VersionPrefix)' == ''">$(MajorProductVersion).$(MinorProductVersion).$(PatchProductVersion)</VersionPrefix>
