@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-11-30
+
+### Fixed
+
+- **`NavListItemDivider`'s vertical rule was taller where it follows the navbar than where it
+  does not.** On a wide page the reactive divider had half the padding above and below that a
+  divider with `IsReactive="false"` has, so the two did not match side by side. Both now have
+  the same padding.
+
 ## [2.5.0] - 2026-11-30
 
 ### Added
