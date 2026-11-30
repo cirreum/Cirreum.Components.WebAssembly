@@ -1,9 +1,13 @@
 @namespace Cirreum.Components
 
 @if (IsReactive) {
-	<li class="nav-item py-2 py-lg-1 col-12 col-lg-auto">
+	<li class="nav-item py-lg-1 col-12 col-lg-auto">
 		<div class="vr d-none d-lg-flex h-100 mx-lg-2"></div>
-		<hr class="d-lg-none my-2">
+		<hr class="d-lg-none my-1">
+	</li>
+} else if (Orientation is Orientation.Horizontal) {
+	<li class="nav-item col-12">
+		<hr class="my-1">
 	</li>
 } else {
 	<li class="nav-item py-2 col-auto">
@@ -18,10 +22,23 @@
 	/// </summary>
 	/// <value>
 	/// <see langword="true"/> for a vertical rule on a wide page that becomes a horizontal line
-	/// where the navbar collapses; <see langword="false"/> for a vertical rule at every width.
-	/// The default is <see langword="true"/>.
+	/// where the navbar collapses; <see langword="false"/> for the same divider at every width,
+	/// drawn as <see cref="Orientation"/> specifies. The default is <see langword="true"/>.
 	/// </value>
 	[Parameter]
 	public bool IsReactive { get; set; } = true;
+
+	/// <summary>
+	/// Gets or sets the orientation of the divider when <see cref="IsReactive"/> is
+	/// <see langword="false"/>.
+	/// </summary>
+	/// <value>
+	/// <see cref="Orientation.Vertical"/> for a vertical rule;
+	/// <see cref="Orientation.Horizontal"/> for a horizontal line. The default is
+	/// <see cref="Orientation.Vertical"/>. The value is not used when <see cref="IsReactive"/>
+	/// is <see langword="true"/>.
+	/// </value>
+	[Parameter]
+	public Orientation Orientation { get; set; } = Orientation.Vertical;
 
 }

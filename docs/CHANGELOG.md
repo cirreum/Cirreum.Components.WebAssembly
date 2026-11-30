@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-30
+
+### Added
+
+- **`NavListItemDivider.Orientation`**, with the new `Orientation` enum (`Vertical`,
+  `Horizontal`). A divider with `IsReactive="false"` is drawn as a vertical rule, as before, or
+  with `Orientation="Orientation.Horizontal"` as a horizontal line at every width: the divider
+  for a navbar that never expands, or for a nav list laid out as a column. The default is
+  `Vertical`. The value is not used while `IsReactive` is `true`.
+
+### Changed
+
+- **`NavListItemDivider` takes less room in a collapsed navbar.** The line it becomes there had
+  padding around it on top of its own margin. The padding is gone and the margin is smaller, so
+  the divider takes about a quarter of the height it did in the collapsed menu. On a wide page
+  nothing changed.
+
 ## [2.4.1] - 2026-11-30
 
 ### Fixed
