@@ -12,8 +12,8 @@
 
 	<ItemGroup>
 
-		<PackageReference Include="AspNetCore.SassCompiler" Version="1.108.1" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.15" />
+		<PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
 		<PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -22,7 +22,7 @@
 		<!-- Cirreum Packages -->
 		<PackageReference Include="Cirreum.ExpressionBuilder" Version="1.0.108" />
 		<PackageReference Include="Cirreum.Storage.Browser" Version="1.0.109" />
-		<PackageReference Include="Cirreum.Startup" Version="1.0.127" />
+		<PackageReference Include="Cirreum.Startup" Version="1.0.128" />
 	
 	</ItemGroup>
 
@@ -67,7 +67,7 @@
 		</ItemGroup>
 	</Target>
 	<Target Name="FailPackWithoutCompiledScripts" BeforeTargets="GenerateNuspec" Condition="'@(_CompiledScriptMissingAtStart)' != ''">
-		<Error Code="CIRPACK001" Text="This pack began without @(_CompiledScriptMissingAtStart->Count()) compiled script(s), so the package would not contain them. Run 'dotnet build' and then 'dotnet pack' again. Missing when the build began: @(_CompiledScriptMissingAtStart->'%(Filename)%(Extension)', ', ')" />
+		<Error Code="CIRPACK001" Text="This pack began without @(_CompiledScriptMissingAtStart-&gt;Count()) compiled script(s), so the package would not contain them. Run 'dotnet build' and then 'dotnet pack' again. Missing when the build began: @(_CompiledScriptMissingAtStart->'%(Filename)%(Extension)', ', ')" />
 	</Target>
 
 	<!-- NOTE: This fix is Linux-only (see Condition) - applying broadly breaks Blazor Server/Web -->
