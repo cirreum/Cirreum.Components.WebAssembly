@@ -102,7 +102,7 @@ public partial class Tooltip {
 		if (this.IsOpen != value) {
 			this.IsOpen = value;
 			if (this.IsOpenChanged.HasDelegate) {
-				this.IsOpenChanged.InvokeAsync(this.IsOpen);
+				_ = this.RunAndReportAsync(() => this.IsOpenChanged.InvokeAsync(this.IsOpen));
 			}
 		}
 	}

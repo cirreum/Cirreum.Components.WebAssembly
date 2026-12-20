@@ -261,6 +261,14 @@ public partial class ToastContainer : IDisposable {
 		idsToRemove.ForEach(this.RemoveToast);
 	}
 
+	/// <summary>
+	/// Removes a toast that broke, and reports the error to the application.
+	/// </summary>
+	private async Task FailAsync(Guid toastId, Exception error) {
+		this.RemoveToast(toastId);
+		await this.DispatchExceptionAsync(error);
+	}
+
 	private void OnLocationChanged(object? sender, LocationChangedEventArgs e) {
 		if (!this.RemoveToastsOnNavigation) {
 			return;

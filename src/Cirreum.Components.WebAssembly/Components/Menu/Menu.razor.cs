@@ -234,15 +234,7 @@ public partial class Menu {
 			await this.OnMenuItemSelected.InvokeAsync(item);
 		}
 	}
-	async Task IMenuInternal.RunForApplicationAsync(Func<Task> work) {
-		try {
-			await work();
-		} catch (OperationCanceledException) {
-			// Blazor does not treat a canceled event as an error either.
-		} catch (Exception ex) {
-			await this.DispatchExceptionAsync(ex);
-		}
-	}
+	Task IMenuInternal.RunForApplicationAsync(Func<Task> work) => this.RunAndReportAsync(work);
 	async Task IMenuInternal.HideAsync(bool notifyContainer) {
 		if (this.IsShowing) {
 			await this.CloseMenuAsync(notifyContainer);
@@ -254,12 +246,12 @@ public partial class Menu {
 			this.MenuItems[0].EnableFocus();
 		}
 		if (this.OnMenuShown.HasDelegate) {
-			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuShown.InvokeAsync());
+			await this.RunAndReportAsync(() => this.OnMenuShown.InvokeAsync());
 		}
 	}
 	async Task IMenuInternal.OnClosedAsync() {
 		if (this.OnMenuHidden.HasDelegate) {
-			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuHidden.InvokeAsync());
+			await this.RunAndReportAsync(() => this.OnMenuHidden.InvokeAsync());
 		}
 		if (this.Trigger.HasValue()) {
 			this.JSApp.FocusElement(this.Trigger, true);
@@ -283,7 +275,7 @@ public partial class Menu {
 		}
 
 		if (this.OnMenuHide.HasDelegate) {
-			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuHide.InvokeAsync());
+			await this.RunAndReportAsync(() => this.OnMenuHide.InvokeAsync());
 		}
 
 		foreach (var item in this.MenuItems) {

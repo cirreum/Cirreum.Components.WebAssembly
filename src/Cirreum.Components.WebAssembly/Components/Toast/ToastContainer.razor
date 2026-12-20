@@ -24,23 +24,20 @@
 	}
 	RenderFragment RenderToastBottomUp(IGrouping<string, ToastInstance> group) => __builder => {
 		@foreach (var toastr in group) {
-			<ToastElement @key="toastr.Id"
-						  ToastId=@toastr.Id
-						  Options=@toastr.Options
-						  Title=@toastr.Title
-						  Subtitle=@toastr.Subtitle
-						  Message=@toastr.Message />
+			ContainerItemBoundary.Render(__builder, toastr.Id, error => FailAsync(toastr.Id, error), RenderToast(toastr));
 		}
 	};
 
+	RenderFragment RenderToast(ToastInstance toastr) =>
+		@<ToastElement ToastId=@toastr.Id
+					   Options=@toastr.Options
+					   Title=@toastr.Title
+					   Subtitle=@toastr.Subtitle
+					   Message=@toastr.Message />;
+
 	RenderFragment RenderToastTopDown(IGrouping<string, ToastInstance> group) => __builder => {
 		@foreach (var toastr in group) {
-			<ToastElement @key="toastr.Id"
-						  ToastId=@toastr.Id
-						  Options=@toastr.Options
-						  Title=@toastr.Title
-						  Subtitle=@toastr.Subtitle
-						  Message=@toastr.Message />
+			ContainerItemBoundary.Render(__builder, toastr.Id, error => FailAsync(toastr.Id, error), RenderToast(toastr));
 		}
 	};
 }

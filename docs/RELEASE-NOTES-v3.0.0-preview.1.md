@@ -12,6 +12,9 @@ value in the column. They left those rows out.
 **Errors in your handlers are yours to see.** Several components swallowed an exception from the application's own handler, so
 a click did nothing and nothing said why. They now reach your `ErrorBoundary`. `DataGrid` follows in a later preview.
 
+**A broken dialog closes alone.** A dialog or toast that throws closes, and the rest of the page and the other dialogs stay.
+The error is reported, and the caller finds it in `DialogResult.Error`.
+
 **A component survives a lost connection.** When a component's script cannot be loaded, the component keeps showing its
 content and logs the error. `DataGrid` follows in a later preview.
 

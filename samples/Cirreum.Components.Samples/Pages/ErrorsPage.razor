@@ -1,4 +1,6 @@
 @page "/errors"
+@inject IDialogService Dialogs
+@inject IToastService Toasts
 
 <PageTitle>Errors</PageTitle>
 <h1>Errors</h1>
@@ -14,7 +16,31 @@
 	<TextSearch Label="Type here" OnSearchChanged="@Fail" />
 </div>
 
+<h2 class="mt-4">Dialogs and toasts</h2>
+<p>One that breaks closes alone. This page stays, and Blazor's global error message appears.</p>
+
+<div class="d-flex flex-wrap gap-3 align-items-start">
+	<button class="btn btn-secondary" @onclick="OpenDialogAsync">Dialog that breaks</button>
+	<button class="btn btn-secondary" @onclick="ShowToasts">Toast that breaks when clicked</button>
+	<span id="dialog-result">@_dialogResult</span>
+</div>
+
 @code {
+
+	private string _dialogResult = "";
+
+	private async Task OpenDialogAsync() {
+		var result = await Dialogs.ShowModal<BrokenDialogBody>("Breaks").Result;
+		_dialogResult = $"Failed: {result.Failed}, {result.Error?.Message}";
+	}
+
+	private void ShowToasts() {
+		Toasts.ShowInfo("This one stays", "Stays", "", o => o.DisableTimeout = true);
+		Toasts.ShowInfo("Click me", "Breaks", "", o => {
+			o.DisableTimeout = true;
+			o.OnClick = _ => Fail();
+		});
+	}
 
 	private static void Fail() => throw new InvalidOperationException("a handler of the sample failed");
 

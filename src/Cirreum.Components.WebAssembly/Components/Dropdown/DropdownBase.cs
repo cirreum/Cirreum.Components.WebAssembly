@@ -80,11 +80,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	/// <inheritdoc/>
 	[Parameter]
 	public EventCallback<DropdownBase<TItemType>> OnSplitButtonClicked { get; set; }
-	protected void HandleSplitButtonClicked() {
-		if (this.OnSplitButtonClicked.HasDelegate) {
-			this.OnSplitButtonClicked.InvokeAsync(this);
-		}
-	}
+	protected Task HandleSplitButtonClicked() => this.OnSplitButtonClicked.InvokeAsync(this);
 
 	/// <summary>
 	/// The optional tooltip.

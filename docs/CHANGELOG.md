@@ -12,8 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Targets `net11.0` only. `net10.0` applications stay on 2.x. See [MIGRATION-v3.md](MIGRATION-v3.md).
 - Errors from your own handlers reach your `ErrorBoundary`. `ContextMenuButton`, `ContextMenuLink`, `TreeView` and
   `TextSearch` swallowed them, and `ToastContainer` only logged them. `DataGrid` row handlers still swallow them.
+- A dialog or toast that breaks closes by itself, and the others stay open. Its error is reported as Blazor's global error, or
+  to an `ErrorBoundary` around the container.
+- `DropdownBase.HandleSplitButtonClicked` returns a `Task`.
 - The key handlers of `DropdownBase` and `ContextMenuBase`, which the scripts call, return a `Task`.
 - `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
+
+### Added
+
+- `DialogResult.Failed` and `DialogResult.Error`, for a dialog that an exception closed. Such a dialog also counts as
+  `Cancelled`.
 
 ### Changed
 
@@ -24,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Tabs` no longer draws the content of its panels again on every scroll and resize, only when a tab is hidden or comes back.
   A `DataGrid` in a tab closed its open rows each time when the page built its list while rendering.
+- Errors from `DropdownButton`'s `OnSplitButtonClicked`, `Tooltip`'s `IsOpenChanged` and `TreeView`'s `OnNodeExpanded` and
+  `OnNodeCollapsed` reach the `ErrorBoundary`. Those from an `async` handler were lost.
+- A dialog that is closed again while it fades out no longer counts as two closed dialogs.
 - Errors from a menu's handlers, such as `OnItemSelected` and a `MenuItem`'s `OnClick`, reach the `ErrorBoundary` around the
   menu. The items are drawn by the `MenuContainer` in the layout, so the errors missed it.
 - A menu that is open when its page goes away closes. It stayed on the screen.

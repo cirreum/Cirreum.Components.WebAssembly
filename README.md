@@ -165,8 +165,19 @@ The components handle only the failures they understand. Everything else reaches
 
 Put an `ErrorBoundary` around the body of your layout. Without one, an error ends in Blazor's global error message.
 
-Dialogs and toasts that you open through `IDialogService` and `IToastService` do not belong to a page. `DialogContainer` and
-`ToastContainer` draw them, so their errors reach the `ErrorBoundary` around the container, if there is one.
+Dialogs and toasts that you open through `IDialogService` and `IToastService` do not belong to a page. One that breaks
+closes, and the others stay open. Its error goes to Blazor's global error message, so the containers need no `ErrorBoundary`
+of their own. The caller of a dialog also finds the error in the result:
+
+```csharp
+var result = await dialog.Result;
+if (result.Failed) {
+	// result.Error is the exception. It has already been reported.
+}
+```
+
+Content that you write inline in a page is different: an error in a handler that belongs to the page reaches the
+`ErrorBoundary` around the page.
 
 ---
 

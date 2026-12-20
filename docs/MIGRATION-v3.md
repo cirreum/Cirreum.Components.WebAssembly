@@ -10,6 +10,7 @@ v3 is the package's move to .NET 11.
 |---|---|
 | `net10.0` | `net11.0`. A `net10.0` application stays on 2.x. |
 | `async void` key handlers on `DropdownBase` and `ContextMenuBase` | The same methods, returning `Task`. Only the scripts call them. |
+| `void HandleSplitButtonClicked()` on `DropdownBase` | The same method, returning `Task` |
 | `ToastContainer(ILogger, IToastService, NavigationManager)` | `ToastContainer(IToastService, NavigationManager)` |
 | `ClickDetectorService(IJSRuntime)` | `ClickDetectorService(IJSRuntime, ILogger<ClickDetectorService>)` |
 
@@ -21,6 +22,10 @@ v3 is the package's move to .NET 11.
 3. **Expect errors that used to be hidden.** An exception in a handler that you give to a context menu button or link, a
    tree view, a search box or a toast now reaches your `ErrorBoundary`. Catch what you expect inside the handler. Without an
    `ErrorBoundary`, the error goes to Blazor's global error message.
+4. **Remove an `ErrorBoundary` around `DialogContainer` or `ToastContainer`,** if you have one. A dialog or toast that breaks
+   now closes by itself. A boundary around the container would still remove the container and everything in it.
+5. **Check `result.Failed`** where a caller should react to a dialog that broke. Code that checks `Cancelled` or `Confirmed`
+   keeps working: a failed dialog counts as cancelled.
 
 ## What Didn't Change
 

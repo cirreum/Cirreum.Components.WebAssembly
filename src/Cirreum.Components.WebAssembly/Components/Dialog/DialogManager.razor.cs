@@ -48,13 +48,25 @@ public partial class DialogManager : IDisposable {
 			try {
 				await dialogReference.Instance.CloseAsync(result);
 			} catch (Exception ex) {
-				await this.DispatchExceptionAsync(ex);
+				await this.FailAsync(dialogReference, ex);
 			}
 			return;
 		}
 
 		this.DismissInstance(dialogReference, result);
 
+	}
+
+	/// <summary>
+	/// Closes a dialog that broke, hands the error to the caller, and reports it to the application.
+	/// </summary>
+	private async Task FailAsync(DialogReference dialogReference, Exception error) {
+		// The content can also fail after it closed the dialog.
+		if (this.DialogReferences.ContainsKey(dialogReference.Id)) {
+			dialogReference.Instance?.CancelImmediately();
+			this.DismissInstance(dialogReference, DialogResult.Fail(error));
+		}
+		await this.DispatchExceptionAsync(error);
 	}
 
 	private void DismissInstance(DialogReference? dialogReference, DialogResult result) {

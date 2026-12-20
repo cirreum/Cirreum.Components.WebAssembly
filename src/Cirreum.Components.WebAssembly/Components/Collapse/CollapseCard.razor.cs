@@ -139,7 +139,6 @@ public partial class CollapseCard {
 	private async Task ToggleCollapsed() {
 		if (this.Collapsable) {
 			this.IsCollapsed = !this.IsCollapsed;
-			this.StateHasChanged();
 			await this.IsCollapsedChanged.InvokeAsync(this.IsCollapsed);
 		}
 	}

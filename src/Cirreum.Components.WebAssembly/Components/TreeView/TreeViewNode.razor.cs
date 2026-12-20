@@ -611,7 +611,7 @@ public sealed partial class TreeViewNode() {
 			if (this.Model.IsExpanded) {
 				this.Model.HasHiddenSelectedChild = false;
 				if (this.ParentTreeView.OnNodeExpanded.HasDelegate) {
-					this.ParentTreeView.OnNodeExpanded.InvokeAsync(this.Model);
+					_ = this.RunAndReportAsync(() => this.ParentTreeView.OnNodeExpanded.InvokeAsync(this.Model));
 				}
 			} else if (this.Model.HasChildren && this.State.SelectedNode is not null && this.State.SelectedNode != this) {
 				var selectedNodeId = this.State.SelectedNode.Model.NodeId;
@@ -620,7 +620,7 @@ public sealed partial class TreeViewNode() {
 					this.Model.HasHiddenSelectedChild = true;
 				}
 				if (this.ParentTreeView.OnNodeCollapsed.HasDelegate) {
-					this.ParentTreeView.OnNodeCollapsed.InvokeAsync(this.Model);
+					_ = this.RunAndReportAsync(() => this.ParentTreeView.OnNodeCollapsed.InvokeAsync(this.Model));
 				}
 			}
 

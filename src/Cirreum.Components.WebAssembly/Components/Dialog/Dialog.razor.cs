@@ -220,9 +220,7 @@ public partial class Dialog : IDisposable {
 
 		if (this.Manager is not null) {
 
-			if (PositionDecrementActions.TryGetValue(this.AssignedPosition, out var decrementAction)) {
-				decrementAction(this.Manager);
-			}
+			this.ReleasePosition(this.Manager);
 
 			// Note: Don't call StateHasChanged here since DialogManager will handle it
 			// after removing from DialogReferences
@@ -248,9 +246,7 @@ public partial class Dialog : IDisposable {
 
 		if (this.Manager is not null) {
 
-			if (PositionDecrementActions.TryGetValue(this.AssignedPosition, out var decrementAction)) {
-				decrementAction(this.Manager);
-			}
+			this.ReleasePosition(this.Manager);
 
 			// Fade out the dialog, and after that actually remove it
 			if (this.Animation?.Type is DialogAnimationType.FadeOut or DialogAnimationType.FadeInOut) {
@@ -616,6 +612,15 @@ public partial class Dialog : IDisposable {
 		}
 		if (PositionIncrementActions.TryGetValue(this.AssignedPosition, out var incrementAction)) {
 			incrementAction(this.Manager);
+			this.holdsPosition = true;
+		}
+	}
+	private bool holdsPosition;
+	private void ReleasePosition(DialogManager manager) {
+		// A dialog can be asked to close more than once, for example while it fades out.
+		if (this.holdsPosition) {
+			this.holdsPosition = false;
+			PositionDecrementActions[this.AssignedPosition](manager);
 		}
 	}
 

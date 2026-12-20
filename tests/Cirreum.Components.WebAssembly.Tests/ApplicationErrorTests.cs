@@ -46,6 +46,44 @@ public sealed class ApplicationErrorTests : ComponentTestContext {
 	}
 
 	[Fact]
+	public void From_a_click_on_a_split_button() {
+		var page = this.RenderPage("split");
+
+		page.FindAll("button").Single(b => b.TextContent.Contains("Choose")).Click();
+
+		AssertCaught(page);
+	}
+
+	[Fact]
+	public void From_a_tooltip_that_opens() {
+		var page = this.RenderPage("tooltip");
+
+		page.Find(".tooltip-contents-container").FocusIn();
+
+		AssertCaught(page);
+	}
+
+	[Fact]
+	public void From_a_tree_node_that_expands() {
+		var page = this.RenderPage("expand");
+
+		page.Find(".expando").Click();
+
+		AssertCaught(page);
+	}
+
+	[Fact]
+	public void From_a_tree_node_that_collapses() {
+		var page = this.RenderPage("collapse");
+		page.Find(".expando").Click();
+		page.FindAll("[role=treeitem] > div").Last().Click(new MouseEventArgs { Detail = 1 });
+
+		page.Find(".expando").Click();
+
+		AssertCaught(page);
+	}
+
+	[Fact]
 	public void From_a_delayed_search() {
 		var page = this.RenderPage("search");
 

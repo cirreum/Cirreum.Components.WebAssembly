@@ -1,0 +1,8 @@
+<p>The button throws. Only this dialog should close.</p>
+<button class="btn btn-danger" @onclick="Fail">Fail</button>
+
+@code {
+
+	private static void Fail() => throw new InvalidOperationException("a dialog of the sample failed");
+
+}

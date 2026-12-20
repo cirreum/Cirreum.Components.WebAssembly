@@ -17,6 +17,20 @@
 					<DropdownItemButton Value="@("a")">Item</DropdownItemButton>
 				</DropdownButton>
 				break;
+			case "split":
+				<DropdownButton TItemType="string" Text="Choose" IsSplitButton="true" OnSplitButtonClicked="@FailAsync">
+					<DropdownItemButton Value="@("a")">Item</DropdownItemButton>
+				</DropdownButton>
+				break;
+			case "tooltip":
+				<Tooltip Title="Title" ShowOnFocus="true" TooltipSectionName="" IsOpenChanged="@FailAsync">Text</Tooltip>
+				break;
+			case "expand":
+				<TreeView Model="@_parents" OnNodeExpanded="@FailAsync" />
+				break;
+			case "collapse":
+				<TreeView Model="@_parents" OnNodeCollapsed="@FailAsync" />
+				break;
 			case "toast":
 				<ToastContainer />
 				break;
@@ -31,9 +45,16 @@
 
 	private readonly List<TreeViewModel> _nodes = [new() { Name = "Node" }];
 
+	private readonly List<TreeViewModel> _parents = [new() { Name = "Parent", Children = [new() { Name = "Child" }] }];
+
 	[Parameter, EditorRequired]
 	public string Source { get; set; } = "";
 
 	private static void Fail() => throw new InvalidOperationException("from the application");
+
+	private static async Task FailAsync() {
+		await Task.Yield();
+		Fail();
+	}
 
 }

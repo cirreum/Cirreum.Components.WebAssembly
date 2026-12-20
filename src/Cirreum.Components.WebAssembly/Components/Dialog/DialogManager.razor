@@ -9,7 +9,11 @@
 @code {
 	protected void RenderDialogs(RenderTreeBuilder __builder) {
 		@foreach (var dialogReference in DialogReferences) {
-			@dialogReference.Value.DialogInstanceFragment
+			ContainerItemBoundary.Render(
+				__builder,
+				dialogReference.Key,
+				error => FailAsync(dialogReference.Value, error),
+				dialogReference.Value.DialogInstanceFragment);
 		}
 	}
 }
