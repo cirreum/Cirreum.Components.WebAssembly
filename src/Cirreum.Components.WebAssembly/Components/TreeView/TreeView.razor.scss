@@ -249,17 +249,27 @@ $treeview-cap-color: null !default;
 	}
 }
 
+// A branch opens to its full height, however long it is. Browsers that can animate to "auto" slide it open; the others
+// open it at once.
 .treeview ::deep li > ul,
 .treeview ::deep li > ol {
 	overflow: hidden;
-	max-height: 0;
-	transition: max-height 0.5s cubic-bezier(0, 1, 0, 1);
+	height: 0;
+	interpolate-size: allow-keywords;
+	transition: height 0.2s ease-out;
 }
 
 .treeview ::deep li > ul.expanded,
 .treeview ::deep li > ol.expanded {
-	transition: max-height 1s ease-in-out;
-	max-height: 1000px;
+	height: auto;
+	transition: height 0.35s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.treeview ::deep li > ul,
+	.treeview ::deep li > ol {
+		transition: none;
+	}
 }
 
 

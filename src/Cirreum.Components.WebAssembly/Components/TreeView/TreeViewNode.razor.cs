@@ -484,6 +484,15 @@ public sealed partial class TreeViewNode() {
 		return this.Model.IsDisabled ? null : this;
 	}
 
+	internal bool IsInside(TreeViewNode branch) {
+		for (var node = this.ParentNode; node is not null; node = node.ParentNode) {
+			if (node == branch) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	internal void ExpandParentBranch() {
 		var p = this.ParentNode;
 		while (p != null) {

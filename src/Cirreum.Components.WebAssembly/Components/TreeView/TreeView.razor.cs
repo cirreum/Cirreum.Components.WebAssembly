@@ -432,30 +432,21 @@ public partial class TreeView : BaseAfterRenderComponent {
 	/// </remarks>
 	public bool RemoveNode(Guid nodeId) {
 		var node = this.FindNode(nodeId);
-		if (node is not null) {
-			if (node.ParentNode is not null) {
-				if (node.ParentNode.Model.Children.Remove(node.Model) is true) {
-					if (this.State.SelectedNode == node) {
-						this.RunAfterRender(async () => {
-							await this.SelectTreeViewNodeAsync(null);
-						});
-					}
-					node.ParentNode.Update();
-					return true;
-				}
-				return false;
-			}
-			if (this.Model?.Remove(node.Model) is true) {
-				if (this.State.SelectedNode == node) {
-					this.RunAfterRender(async () => {
-						await this.SelectTreeViewNodeAsync(null);
-					});
-				}
-				node.Update();
-				return true;
-			}
+		var siblings = node?.ParentNode is { } parent ? parent.Model.Children : this.Model;
+		if (node is null || siblings?.Contains(node.Model) is not true) {
+			return false;
 		}
-		return false;
+		// Clear a selection inside the node while it is still in the tree, so that the marks on its parents can be found.
+		if (this.State.SelectedNode is { } selected && (selected == node || selected.IsInside(node))) {
+			_ = this.RunAndReportAsync(() => this.SelectTreeViewNodeAsync(null));
+		}
+		siblings.Remove(node.Model);
+		if (node.ParentNode is not null) {
+			node.ParentNode.Update();
+		} else {
+			this.Update();
+		}
+		return true;
 	}
 
 	/// <summary>
@@ -793,28 +784,48 @@ public partial class TreeView : BaseAfterRenderComponent {
 	protected override void OnAfterRender(bool firstRender) {
 		base.OnAfterRender(firstRender);
 		this.UpdateTabStop();
+		if (firstRender is false) {
+			this.SelectQueuedNode();
+		}
 	}
 
 	protected override async Task OnAfterFirstRenderAsync() {
 		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/TreeView/TreeView.razor.js";
 		this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
 		this.module?.InvokeVoid("preventScrollKeys", this.ElementId);
-		if (this.AutoExpandAll && this.Model is not null) {
-			this.ExpandAllCore();
+		this.SelectQueuedNode();
+	}
+
+	// A node that arrives selected is selected once it has been drawn, whether it came with the first data or later.
+	private void SelectQueuedNode() {
+		if (this.InitiallySelectedChildren.Count == 0) {
+			return;
 		}
-		if (this.InitiallySelectedChildren.Count > 0) {
-			var initiallySelectedNode = this.InitiallySelectedChildren.Last();
-			this.InitiallySelectedChildren.Clear();
-			initiallySelectedNode.ExpandParentBranch();
-			this.RunAfterRender(async () => {
-				var delay = 200 + (this.Model!.Count * 4);
-				if (delay > 4000) {
-					delay = 4000;
-				}
-				await Task.Delay(delay); // wait for animation to complete...
-				await this.SelectTreeViewNodeAsync(initiallySelectedNode);
-				//await initiallySelectedNode.FocusAsync(true);
-			});
+		var initiallySelectedNode = this.InitiallySelectedChildren.Last();
+		this.InitiallySelectedChildren.Clear();
+		initiallySelectedNode.ExpandParentBranch();
+		this.RunAfterRender(async () => {
+			var delay = 200 + ((this.Model?.Count ?? 0) * 4);
+			if (delay > 4000) {
+				delay = 4000;
+			}
+			await Task.Delay(delay); // wait for animation to complete...
+			await this.SelectTreeViewNodeAsync(initiallySelectedNode);
+		});
+		this.Update();
+	}
+
+	private ICollection<TreeViewModel>? _expandedModel;
+	private int _expandedCount;
+
+	// AutoExpandAll opens new data before it is drawn. The same data again, as when the page redraws, keeps the
+	// branches the user closed.
+	protected override void OnParametersSet() {
+		if (this.AutoExpandAll && this.Model is not null &&
+			(!ReferenceEquals(this.Model, this._expandedModel) || this.Model.Count != this._expandedCount)) {
+			this._expandedModel = this.Model;
+			this._expandedCount = this.Model.Count;
+			this.ExpandAllCore();
 		}
 	}
 

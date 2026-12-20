@@ -84,6 +84,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parameter.
 - Closing a dialog no longer builds the dialogs above it again, which lost what had been typed in them.
 - Escape closes a window dialog after it has been dragged by its title. Dragging took the focus away from the dialog.
+- A `TreeView` node that arrives selected is selected and shown when the data comes after the tree first rendered. The
+  selection was lost.
+- `AutoExpandAll` opens data that arrives after the tree first rendered, and opens the branches before they are drawn. A
+  branch the user closed stays closed when the page redraws.
+- `TreeView.RemoveNode` clears the selection when it removes the selected node or a branch that holds it, and takes the
+  selection's mark off the parents. A removed top-level node leaves the tree. It stayed on the screen.
+- An open `TreeView` branch shows all its nodes. A branch taller than 1000px was cut off, and the nodes past that point
+  could not be reached by scrolling. Browsers that can animate to `auto` still slide a branch open; the others open it at
+  once. With reduced motion there is no animation.
 
 ## [2.5.2] - 2026-12-14
 

@@ -1,0 +1,48 @@
+@page "/treeview"
+
+<PageTitle>TreeView</PageTitle>
+<h1>TreeView</h1>
+<p>
+	A tree in a box of fixed height, with long branches. "Many files" has 80 items; open it and scroll the tree to its end.
+</p>
+
+<div class="mb-3 d-flex gap-2 align-items-center">
+	<label for="box-height" class="form-label mb-0">Box height</label>
+	<select id="box-height" class="form-select form-select-sm w-auto" @bind="_boxHeight">
+		<option value="300px">300px</option>
+		<option value="500px">500px</option>
+		<option value="90vh">90vh</option>
+	</select>
+	<button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _tree?.ExpandAll()">Expand all</button>
+	<button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => _tree?.CollapseAll()">Collapse all</button>
+</div>
+
+<div class="card d-flex flex-column" style="height: @_boxHeight; max-width: 32rem;">
+	<div class="card-header">Folders</div>
+	<div class="flex-grow-1" style="min-height: 0;">
+		<TreeView @ref="_tree" Model="_nodes" AriaLabel="Folders" OnNodeSelected="@(n => _selected = n?.Name ?? "none")" />
+	</div>
+	<div class="card-footer small">Selected: <span id="selected">@_selected</span></div>
+</div>
+
+@code {
+
+	private readonly List<TreeViewModel> _nodes = [
+		new() { Name = "Documents", Children = [new() { Name = "Letters" }, new() { Name = "Invoices" }] },
+		new() { Name = "Many files", Children = [.. Enumerable.Range(1, 80).Select(i => new TreeViewModel { Name = $"File {i}" })] },
+		new() {
+			Name = "Projects",
+			Children = [.. Enumerable.Range(1, 6).Select(p => new TreeViewModel {
+				Name = $"Project {p}",
+				Children = [.. Enumerable.Range(1, 15).Select(f => new TreeViewModel { Name = $"Project {p} file {f}" })]
+			})]
+		},
+		new() { Name = "Pictures" },
+		new() { Name = "The last node" }
+	];
+
+	private TreeView? _tree;
+	private string _boxHeight = "500px";
+	private string _selected = "none";
+
+}
