@@ -1,3 +1,18 @@
+const treeKeys = new Set(["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "]);
+
+/**
+ * Keeps the keys that the tree handles from also scrolling the page. Every other key, such as Tab or F5, is left to the
+ * browser.
+ */
+export function preventScrollKeys(treeview: string): void {
+	document.getElementById(treeview)?.addEventListener("keydown", (e: KeyboardEvent) => {
+		const onNode = (e.target as HTMLElement).classList.contains("treeview-node");
+		if (onNode && treeKeys.has(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+			e.preventDefault();
+		}
+	});
+}
+
 export function scrollNodeIntoView(treeview: string, treeviewNode: string, options: { debug?: boolean, smoothScroll?: boolean } = {}): void {
 
 	// Set default values for options

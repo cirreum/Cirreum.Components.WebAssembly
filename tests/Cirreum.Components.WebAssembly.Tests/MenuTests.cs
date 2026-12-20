@@ -30,6 +30,38 @@ public sealed class MenuTests : ComponentTestContext {
 		this._hidden.Should().Be(0);
 	}
 
+	[Theory]
+	[InlineData(" ")]
+	[InlineData("Enter")]
+	public async Task Space_and_enter_choose_an_item(string key) {
+		var (_, container) = await this.OpenMenuAsync();
+
+		await container.Find("[role=menuitem]").PressAsync(key);
+
+		container.WaitForAssertion(() => this._hidden.Should().Be(1));
+	}
+
+	[Fact]
+	public async Task A_letter_goes_to_the_next_item_that_starts_with_it() {
+		var (_, container) = await this.OpenMenuAsync();
+
+		await container.FindAll("[role=menuitem]")[0].PressAsync("o");
+
+		this.FocusCount.Should().BePositive();
+		container.FindAll("[role=menuitem]")[1].GetAttribute("tabindex").Should().Be("0");
+	}
+
+	[Fact]
+	public async Task A_letter_works_in_a_submenu_that_the_mouse_opened() {
+		var (_, container) = await this.OpenMenuAsync();
+		container.Find("li:has(ul)").MouseEnter();
+
+		await container.Find("ul ul [role=menuitem]").PressAsync("b");
+
+		this.FocusCount.Should().BePositive();
+		container.FindAll("ul ul [role=menuitem]")[1].GetAttribute("tabindex").Should().Be("0");
+	}
+
 	private async Task<(IRenderedComponent<ErrorBoundary> Page, IRenderedComponent<MenuContainer> Container)> OpenMenuAsync() {
 		this.JSApp.GetViewportDimensions().Returns(new ElementDimensions { Width = 1000, Height = 1000 });
 		this.JSApp.GetScrollPosition().Returns(new Coordinates());
@@ -39,7 +71,11 @@ public sealed class MenuTests : ComponentTestContext {
 		var page = this.Render<ErrorBoundary>(p => p.AddChildContent<ContextMenuButton>(b => b
 			.Add(m => m.Content, "Menu")
 			.Add(m => m.OnMenuHidden, () => { this._hidden++; })
-			.AddChildContent<MenuItem>(i => i.Add(m => m.Label, "Item"))));
+			.AddChildContent<MenuItem>(i => i.Add(m => m.Label, "Item"))
+			.AddChildContent<MenuItem>(i => i
+				.Add(m => m.Label, "Others")
+				.Add<MenuItem>(m => m.MenuItems, s => s.Add(m => m.Label, "Apple"))
+				.Add<MenuItem>(m => m.MenuItems, s => s.Add(m => m.Label, "Banana")))));
 
 		await page.Find("button").ContextMenuAsync(new MouseEventArgs { PageX = 10, PageY = 10 });
 		container.WaitForElement("[role=menuitem]");

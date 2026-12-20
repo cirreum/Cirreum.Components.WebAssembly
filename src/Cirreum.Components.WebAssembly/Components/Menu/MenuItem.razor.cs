@@ -106,7 +106,7 @@ public partial class MenuItem {
 	}
 
 	private async Task HandleFocusKeyDown(KeyboardEventArgs e) {
-		var key = e.Code ?? e.Key;
+		var key = e.Key; // the code is "Space" and "KeyA"
 		switch (key) {
 			case "ArrowDown":
 				this.JSApp.FocusElement(this.ElementId, true);
@@ -124,7 +124,7 @@ public partial class MenuItem {
 		}
 	}
 	private async Task HandleKeyDown(KeyboardEventArgs e) {
-		var key = e.Code ?? e.Key;
+		var key = e.Key; // the code is "Space" and "KeyA"
 		switch (key) {
 			case null:
 				break;
@@ -269,7 +269,9 @@ public partial class MenuItem {
 		for (var i = 0; i < this.subMenuItems.Count; i++) {
 			var index = (startIndex + i) % this.subMenuItems.Count;
 			if (this.subMenuItems[index].menuText.StartsWith(key)) {
-				this.subMenuItems[currentIndex].tabIndex = "-1";
+				if (currentIndex >= 0) {
+					this.subMenuItems[currentIndex].tabIndex = "-1";
+				}
 				this.currentFocusIndex = index;
 				await this.subMenuItems[index].FocusAsync();
 				return;
@@ -279,7 +281,9 @@ public partial class MenuItem {
 		// If no match found, optionally start from the beginning
 		for (var i = 0; i <= currentIndex; i++) {
 			if (this.subMenuItems[i].menuText.StartsWith(key)) {
-				this.subMenuItems[currentIndex].tabIndex = "-1";
+				if (currentIndex >= 0) {
+					this.subMenuItems[currentIndex].tabIndex = "-1";
+				}
 				this.currentFocusIndex = i;
 				await this.subMenuItems[i].FocusAsync();
 				return;

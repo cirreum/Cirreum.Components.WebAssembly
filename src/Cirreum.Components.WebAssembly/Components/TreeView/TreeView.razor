@@ -7,9 +7,10 @@
 		<div class="@HeaderClassList">
 			@HeaderTemplate
 		</div>
-		<div id="@ElementId" class="treeview" aria-label="treeview">
+		<div id="@ElementId" class="treeview">
 			@if (Model is not null && Model.Count != 0) {
 				<ul role="tree"
+					aria-label="@(AriaLabel.HasValue() ? AriaLabel : "treeview")"
 					class="treeview-node-container"
 					tabindex="-1"
 					aria-activedescendant="@ActiveDescendant">

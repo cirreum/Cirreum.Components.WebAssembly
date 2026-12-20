@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `DialogResult.Failed` and `DialogResult.Error`, for a dialog that an exception closed. Such a dialog also counts as
   `Cancelled`.
+- `TreeView.AriaLabel`, the name that a screen reader gives the tree. The default is "treeview", as before.
 
 ### Changed
 
@@ -34,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A `DataGrid` in a tab closed its open rows each time when the page built its list while rendering.
 - Errors from `DropdownButton`'s `OnSplitButtonClicked`, `Tooltip`'s `IsOpenChanged` and `TreeView`'s `OnNodeExpanded` and
   `OnNodeCollapsed` reach the `ErrorBoundary`. Those from an `async` handler were lost.
+- `TreeView` can be used with the keyboard alone, as the W3C tree view pattern describes. The Tab key enters at the selected
+  node, or at the first one, and leaves with one press. It skipped the tree. Home, End, Space and jumping to a node by its
+  first letters work. The tree no longer blocks keys that it does not use, such as F5.
+- The accessible name of `TreeView` is on the element with the `tree` role. It was on an element around it.
+- Space, and jumping to an item by its first letter, work in a menu.
+- `TreeView`'s `OnNodeCollapsed` is raised for every node that the user collapses. It was raised only while another node was
+  selected. The arrow keys raise `OnNodeExpanded` and `OnNodeCollapsed` too.
 - A dialog that is closed again while it fades out no longer counts as two closed dialogs.
 - Errors from a menu's handlers, such as `OnItemSelected` and a `MenuItem`'s `OnClick`, reach the `ErrorBoundary` around the
   menu. The items are drawn by the `MenuContainer` in the layout, so the errors missed it.

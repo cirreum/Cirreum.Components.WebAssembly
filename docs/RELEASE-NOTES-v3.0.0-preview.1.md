@@ -15,6 +15,9 @@ a click did nothing and nothing said why. They now reach your `ErrorBoundary`. `
 **A broken dialog closes alone.** A dialog or toast that throws closes, and the rest of the page and the other dialogs stay.
 The error is reported, and the caller finds it in `DialogResult.Error`.
 
+**`TreeView` works from the keyboard.** The Tab key reaches the tree, and Home, End, Space and the first letters of a node do
+what the W3C tree view pattern describes. Space and letters work in menus too.
+
 **A component survives a lost connection.** When a component's script cannot be loaded, the component keeps showing its
 content and logs the error. `DataGrid` follows in a later preview.
 

@@ -14,6 +14,7 @@ public partial class TreeView : BaseAfterRenderComponent {
 	internal readonly List<TreeViewNode> ChildNodes = [];
 	private string ScrollbarBehaviorTargetId = "";
 	private IJSInProcessObjectReference? module;
+	private TreeViewNode? focusedNode;
 
 	[Inject]
 	private ILogger<TreeView> Logger { get; set; } = default!;
@@ -40,6 +41,12 @@ public partial class TreeView : BaseAfterRenderComponent {
 	/// </summary>
 	[Parameter, EditorRequired]
 	public ICollection<TreeViewModel>? Model { get; set; }
+
+	/// <summary>
+	/// The name of the tree for assistive technology, such as "Folders". Default: treeview
+	/// </summary>
+	[Parameter]
+	public string? AriaLabel { get; set; }
 
 	/// <summary>
 	/// EventCallback when a Node is selected or deselected.
@@ -643,6 +650,7 @@ public partial class TreeView : BaseAfterRenderComponent {
 
 		if (node is null) {
 			this.State.SelectedNode = null;
+			this.UpdateTabStop();
 			if (this.OnNodeSelected.HasDelegate) {
 				await this.OnNodeSelected.InvokeAsync(null);
 			}
@@ -652,6 +660,8 @@ public partial class TreeView : BaseAfterRenderComponent {
 		node.Model.IsSelected = true;
 		this.State.SelectedNode = node;
 
+		this.UpdateTabStop();
+
 		var parents = FindParents(node.Model, this.Model);
 		parents.ForEach(p => p.IncrementSelectedChildCount());
 
@@ -660,6 +670,52 @@ public partial class TreeView : BaseAfterRenderComponent {
 		}
 
 	}
+
+	/// <summary>
+	/// The one node that takes part in the tab order: the focused node, or the node where the Tab key enters the tree.
+	/// </summary>
+	internal TreeViewNode? TabStop { get; private set; }
+
+	internal void NodeFocused(TreeViewNode node) {
+		this.focusedNode = node;
+		this.UpdateTabStop();
+	}
+
+	internal void NodeBlurred(TreeViewNode node) {
+		if (this.focusedNode == node) {
+			this.focusedNode = null;
+		}
+		this.UpdateTabStop();
+	}
+
+	internal void NodeRemoved(TreeViewNode node) {
+		if (this.focusedNode == node) {
+			this.focusedNode = null;
+		}
+		if (this.TabStop == node) {
+			this.UpdateTabStop();
+		}
+	}
+
+	internal void UpdateTabStop() {
+		if (this.IsDisposing || this.IsDisposed) {
+			return;
+		}
+		var tabStop = this.focusedNode?.FindVisible() ?? this.State.SelectedNode?.FindVisible() ?? this.FirstNode;
+		if (this.TabStop == tabStop) {
+			return;
+		}
+		var previous = this.TabStop;
+		this.TabStop = tabStop;
+		previous?.Update();
+		tabStop?.Update();
+	}
+
+	/// <summary>The first node that can have the focus.</summary>
+	internal TreeViewNode? FirstNode => this.ChildNodes.Select(n => n.FindFirst()).FirstOrDefault(n => n is not null);
+
+	/// <summary>The last visible node that can have the focus.</summary>
+	internal TreeViewNode? LastNode => this.ChildNodes.AsEnumerable().Reverse().Select(n => n.FindLast()).FirstOrDefault(n => n is not null);
 
 	internal async Task NodeContextMenuItemSelected(TreeViewModel model, IMenuItem menuItem) {
 		if (this.OnNodeContextMenuItemSelected.HasDelegate) {
@@ -734,9 +790,15 @@ public partial class TreeView : BaseAfterRenderComponent {
 		this.ScrollbarBehaviorTargetId = $"#{this.ElementId}";
 	}
 
+	protected override void OnAfterRender(bool firstRender) {
+		base.OnAfterRender(firstRender);
+		this.UpdateTabStop();
+	}
+
 	protected override async Task OnAfterFirstRenderAsync() {
 		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/TreeView/TreeView.razor.js";
 		this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+		this.module?.InvokeVoid("preventScrollKeys", this.ElementId);
 		if (this.AutoExpandAll && this.Model is not null) {
 			this.ExpandAllCore();
 		}

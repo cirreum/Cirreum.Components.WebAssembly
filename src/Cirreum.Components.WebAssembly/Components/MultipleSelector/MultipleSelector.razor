@@ -72,8 +72,8 @@
 		}
 	}
 	private async Task HandleKeyDown(KeyboardEventArgs e, bool isSourceList) {
-		var key = e.Code ?? e.Key;
-		if (key == "Enter" || key == " ") {
+		// Space belongs to the browser, which selects and deselects an option with it.
+		if (e.Key == "Enter") {
 			var itemsToMove = isSourceList ? lastSelectedSourceItems : lastSelectedSelectedItems;
 			var sourceList = isSourceList ? SourceItems : Selected;
 			var targetList = isSourceList ? Selected : SourceItems;

@@ -12,9 +12,9 @@
 		 @onfocusout="HandleFocusOut"
 		 @onclick="EventUtil.AsNonRenderingEventHandler<MouseEventArgs>(HandleClick)" @onclick:stopPropagation
 		 @oncontextmenu="EventUtil.AsNonRenderingEventHandler<MouseEventArgs>(HandleContextMenu)" @oncontextmenu:preventDefault @oncontextmenu:stopPropagation
-		 @onkeydown="EventUtil.AsNonRenderingEventHandler<KeyboardEventArgs>(HandleKeyDown)" @onkeydown:preventDefault
+		 @onkeydown="EventUtil.AsNonRenderingEventHandler<KeyboardEventArgs>(HandleKeyDown)"
 		 id="@TreeViewNodeElementId"
-		 tabindex="@tabIndex"
+		 tabindex="@TabIndex"
 		 class="@TreeViewNodeClassList"
 		 aria-disabled="@(Model.IsDisabled ? "true" : false)">
 		<div class="node-content">

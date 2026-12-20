@@ -207,7 +207,9 @@ public partial class Menu {
 		for (var i = 0; i < this.MenuItems.Count; i++) {
 			var index = (startIndex + i) % this.MenuItems.Count;
 			if (this.MenuItems[index].menuText.StartsWith(key)) {
-				this.MenuItems[currentIndex].tabIndex = "-1";
+				if (currentIndex >= 0) {
+					this.MenuItems[currentIndex].tabIndex = "-1";
+				}
 				this.currentFocusIndex = index;
 				await this.MenuItems[index].FocusAsync();
 				return;
@@ -217,7 +219,9 @@ public partial class Menu {
 		// If no match found, optionally start from the beginning
 		for (var i = 0; i <= currentIndex; i++) {
 			if (this.MenuItems[i].menuText.StartsWith(key)) {
-				this.MenuItems[currentIndex].tabIndex = "-1";
+				if (currentIndex >= 0) {
+					this.MenuItems[currentIndex].tabIndex = "-1";
+				}
 				this.currentFocusIndex = i;
 				await this.MenuItems[i].FocusAsync();
 				return;

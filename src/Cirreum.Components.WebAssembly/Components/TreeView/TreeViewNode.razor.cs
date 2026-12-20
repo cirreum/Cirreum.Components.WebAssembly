@@ -10,7 +10,6 @@ public sealed partial class TreeViewNode() {
 	private readonly string TreeViewNodeElementId = IdGenerator.Next;
 	private readonly List<TreeViewNode> ChildNodes = [];
 	private Menu? MenuRef;
-	private string tabIndex = "-1";
 	private string typeAheadBuffer = string.Empty;
 	private CancellationTokenSource? _typeAheadCts;
 
@@ -132,6 +131,7 @@ public sealed partial class TreeViewNode() {
 
 	}
 
+	private string TabIndex => this.ParentTreeView.TabStop == this ? "0" : "-1";
 	private bool NodeFound { get; set; }
 	private TreeViewState State => this.ParentTreeView.State;
 	private IMenuInternal? MenuInternal => this.MenuRef;
@@ -267,10 +267,7 @@ public sealed partial class TreeViewNode() {
 	private static async Task ExpandOrFocusChild(TreeViewNode node) {
 		if (node.ChildNodes.Count > 0) {
 			if (node.Model.IsExpanded is false) {
-				if (node.Model.IsDisabled is false) {
-					node.Model.IsExpanded = true;
-					node.Update();
-				}
+				node.ToggleNode();
 				return;
 			}
 
@@ -288,8 +285,7 @@ public sealed partial class TreeViewNode() {
 	}
 	private static async Task CollapseOrFocusParent(TreeViewNode node) {
 		if (node.ChildNodes.Count > 0 && node.Model.IsExpanded) {
-			node.Model.IsExpanded = false;
-			node.Update();
+			node.ToggleNode();
 			return;
 		}
 		if (node.ParentNode is not null) {
@@ -450,6 +446,44 @@ public sealed partial class TreeViewNode() {
 		}
 	}
 
+	/// <summary>
+	/// This node, or the closed node that hides it. <see langword="null"/> if neither can have the focus.
+	/// </summary>
+	internal TreeViewNode? FindVisible() {
+		var visible = this;
+		for (var node = this; node is not null; node = node.ParentNode) {
+			var siblings = node.ParentNode?.ChildNodes ?? this.ParentTreeView.ChildNodes;
+			if (siblings.Contains(node) is false) {
+				return null; // no longer in the tree
+			}
+			if (node != this && node.Model.IsExpanded is false) {
+				visible = node;
+			}
+		}
+		return visible.Model.IsDisabled ? null : visible;
+	}
+
+	/// <summary>The first visible node of this branch that can have the focus.</summary>
+	internal TreeViewNode? FindFirst() {
+		if (this.Model.IsDisabled is false) {
+			return this;
+		}
+		return this.Model.IsExpanded
+			? this.ChildNodes.Select(n => n.FindFirst()).FirstOrDefault(n => n is not null)
+			: null;
+	}
+
+	/// <summary>The last visible node of this branch that can have the focus.</summary>
+	internal TreeViewNode? FindLast() {
+		if (this.Model.IsExpanded) {
+			var last = this.ChildNodes.AsEnumerable().Reverse().Select(n => n.FindLast()).FirstOrDefault(n => n is not null);
+			if (last is not null) {
+				return last;
+			}
+		}
+		return this.Model.IsDisabled ? null : this;
+	}
+
 	internal void ExpandParentBranch() {
 		var p = this.ParentNode;
 		while (p != null) {
@@ -479,12 +513,12 @@ public sealed partial class TreeViewNode() {
 			return;
 		}
 
-		this.tabIndex = "0";
+		this.ParentTreeView.NodeFocused(this);
 
 	}
 
 	private void HandleFocusOut() {
-		this.tabIndex = "-1";
+		this.ParentTreeView.NodeBlurred(this);
 	}
 
 	private async Task HandleClick(MouseEventArgs args) {
@@ -535,12 +569,14 @@ public sealed partial class TreeViewNode() {
 			return;
 		}
 
-		var key = e.Code ?? e.Key;
+		if (e.CtrlKey || e.AltKey || e.MetaKey) {
+			return; // a shortcut of the browser
+		}
+
+		// The key, and not the code, which is "Space" and "KeyA"
+		var key = e.Key;
 		switch (key) {
 			case null:
-				break;
-			case "Tab":
-				this.JSApp.FocusElement(".treeview-node-container", true);
 				break;
 			case " ":
 			case "Enter":
@@ -560,6 +596,16 @@ public sealed partial class TreeViewNode() {
 				break;
 			case "ArrowLeft":
 				await CollapseOrFocusParent(this);
+				break;
+			case "Home":
+				if (this.ParentTreeView.FirstNode is { } first) {
+					await first.FocusAsync();
+				}
+				break;
+			case "End":
+				if (this.ParentTreeView.LastNode is { } last) {
+					await last.FocusAsync();
+				}
 				break;
 			default:
 				if (key.Length == 1 && char.IsLetterOrDigit(key[0])) {
@@ -613,17 +659,20 @@ public sealed partial class TreeViewNode() {
 				if (this.ParentTreeView.OnNodeExpanded.HasDelegate) {
 					_ = this.RunAndReportAsync(() => this.ParentTreeView.OnNodeExpanded.InvokeAsync(this.Model));
 				}
-			} else if (this.Model.HasChildren && this.State.SelectedNode is not null && this.State.SelectedNode != this) {
-				var selectedNodeId = this.State.SelectedNode.Model.NodeId;
-				var foundSelectedChild = TreeView.FindChild(this.Model, selectedNodeId);
-				if (foundSelectedChild is not null) {
-					this.Model.HasHiddenSelectedChild = true;
+			} else {
+				if (this.State.SelectedNode is not null && this.State.SelectedNode != this) {
+					var selectedNodeId = this.State.SelectedNode.Model.NodeId;
+					var foundSelectedChild = TreeView.FindChild(this.Model, selectedNodeId);
+					if (foundSelectedChild is not null) {
+						this.Model.HasHiddenSelectedChild = true;
+					}
 				}
 				if (this.ParentTreeView.OnNodeCollapsed.HasDelegate) {
 					_ = this.RunAndReportAsync(() => this.ParentTreeView.OnNodeCollapsed.InvokeAsync(this.Model));
 				}
 			}
 
+			this.ParentTreeView.UpdateTabStop();
 			this.Update();
 
 		}
@@ -652,6 +701,7 @@ public sealed partial class TreeViewNode() {
 		} else {
 			this.ParentNode.UnregisterChildNode(this);
 		}
+		this.ParentTreeView.NodeRemoved(this);
 		this._typeAheadCts?.Dispose();
 		base.Dispose(disposing);
 	}
