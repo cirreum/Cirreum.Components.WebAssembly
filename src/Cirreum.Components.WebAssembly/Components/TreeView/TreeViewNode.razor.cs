@@ -494,24 +494,18 @@ public sealed partial class TreeViewNode() {
 		}
 
 		if (args.Detail == 2) {
-			try {
-				this.ToggleNode();
-			} catch {
-				// swallow user errors
-			}
+			this.ToggleNode();
 			return; // don't select on dbl click
 		}
 
-		if (args.Detail == 1) {
-			try {
+		try {
+			if (args.Detail == 1) {
 				await this.SelectNodeFromClick(args);
-			} catch {
-				// swallow user errors
 			}
-		}
-
-		if (this.IsMenuShowing) {
-			await this.MenuRef!.CloseAsync();
+		} finally {
+			if (this.IsMenuShowing) {
+				await this.MenuRef!.CloseAsync();
+			}
 		}
 
 	}

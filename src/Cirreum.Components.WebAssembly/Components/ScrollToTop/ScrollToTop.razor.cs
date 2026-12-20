@@ -2,14 +2,18 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 public partial class ScrollToTop {
 
-	private IJSObjectReference? module;
+	private IJSInProcessObjectReference? module;
 	private DotNetObjectReference<ScrollToTop>? dotNetRef;
 	private bool isVisible = false;
 	private readonly string instanceId = IdGenerator.Next;
+
+	[Inject]
+	private ILogger<ScrollToTop> Logger { get; set; } = default!;
 
 	[Parameter] public string CssClass { get; set; } = "scroll-to-top";
 
@@ -32,19 +36,14 @@ public partial class ScrollToTop {
 			return;
 		}
 
-		try {
-
-			const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/ScrollToTop/ScrollToTop.razor.js";
-			this.module = await this.JSRuntime.InvokeAsync<IJSInProcessObjectReference>("import", this.DisposalToken, jsPath);
-
-			this.dotNetRef = DotNetObjectReference.Create(this);
-			await this.module.InvokeVoidAsync("initialize", this.instanceId, this.dotNetRef, this.ShowAfterPixels);
-
-		} catch (OperationCanceledException) when (this.DisposalToken.IsCancellationRequested) {
-			// Expected during disposal
-		} catch (JSDisconnectedException) {
-			// Browser disconnected during module load
+		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/ScrollToTop/ScrollToTop.razor.js";
+		this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+		if (this.module is null) {
+			return;
 		}
+
+		this.dotNetRef = DotNetObjectReference.Create(this);
+		this.module.InvokeVoid("initialize", this.instanceId, this.dotNetRef, this.ShowAfterPixels);
 	}
 
 	[JSInvokable]
@@ -73,16 +72,11 @@ public partial class ScrollToTop {
 		}
 	}
 
-	protected override async ValueTask DisposeAsyncCore() {
-		if (this.module != null) {
-			try {
-				await this.module.InvokeVoidAsync("dispose", this.instanceId);
-			} catch (JSDisconnectedException) {
-				// Browser disconnected
-			}
-			await this.module.DisposeAsync();
-		}
+	protected override void Dispose(bool disposing) {
+		this.module?.InvokeVoid("dispose", this.instanceId);
+		this.module?.Dispose();
 		this.dotNetRef?.Dispose();
+		base.Dispose(disposing);
 	}
 
 }

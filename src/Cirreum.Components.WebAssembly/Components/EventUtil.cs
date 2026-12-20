@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
 public static class EventUtil {
@@ -19,27 +20,37 @@ public static class EventUtil {
 		=> new AsyncReceiver<TValue>(callback).Invoke;
 
 
-	private record SyncReceiver(Action Callback) : ReceiverBase {
+	private record SyncReceiver(Action Callback) : ReceiverBase(Callback.Target) {
 		public void Invoke() => this.Callback();
 	}
 
-	private record SyncReceiver<T>(Action<T> Callback) : ReceiverBase {
+	private record SyncReceiver<T>(Action<T> Callback) : ReceiverBase(Callback.Target) {
 		public void Invoke(T arg) => this.Callback(arg);
 	}
 
-	private record AsyncReceiver(Func<Task> Callback) : ReceiverBase {
+	private record AsyncReceiver(Func<Task> Callback) : ReceiverBase(Callback.Target) {
 		public Task Invoke() => this.Callback();
 	}
 
-	private record AsyncReceiver<T>(Func<T, Task> Callback) : ReceiverBase {
+	private record AsyncReceiver<T>(Func<T, Task> Callback) : ReceiverBase(Callback.Target) {
 		public Task Invoke(T arg) => this.Callback(arg);
 	}
 
-	private record ReceiverBase : IHandleEvent {
+	private record ReceiverBase(object? Owner) : IHandleEvent {
 
-		public Task HandleEventAsync(EventCallbackWorkItem item, object? arg) =>
-			item.InvokeAsync(arg);
+		public async Task HandleEventAsync(EventCallbackWorkItem item, object? arg) {
+			try {
+				await item.InvokeAsync(arg);
+			} catch (Exception ex) when (ex is not OperationCanceledException && this.Owner is ComponentBase) {
+				// Blazor takes this object for the owner of the event, and it has no place in the page. The error is
+				// reported for the component, so that it reaches the error boundary around it.
+				await DispatchExceptionAsync((ComponentBase)this.Owner, ex);
+			}
+		}
 
 	}
+
+	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = "DispatchExceptionAsync")]
+	private static extern Task DispatchExceptionAsync(ComponentBase component, Exception exception);
 
 }

@@ -113,7 +113,9 @@ public partial class Popover : IDisposable {
 
 		this.RunAfterRender(() => {
 			if (this.OnOutsideClicked is not null) {
-				this.ClickDetector.Register(this.ElementId, this.OnOutsideClicked);
+				this.ClickDetector.Register(
+					this.ElementId,
+					(id) => this.RunAndReportAsync(() => this.OnOutsideClicked?.Invoke(id) ?? Task.CompletedTask));
 			}
 			this.SetIsOpen(true);
 		});

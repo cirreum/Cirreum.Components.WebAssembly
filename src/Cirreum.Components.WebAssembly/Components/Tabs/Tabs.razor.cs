@@ -2,6 +2,7 @@
 
 using Cirreum.Components.Interop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System;
 using System.Diagnostics.CodeAnalysis;
@@ -21,6 +22,10 @@ public partial class Tabs {
 	private ElementReference tabsInstance;
 	private DotNetObjectReference<Tabs>? dotnetRef;
 	private IJSInProcessObjectReference? module;
+
+	[Inject]
+	private ILogger<Tabs> Logger { get; set; } = default!;
+
 	private int _focusedTabIndex;
 	private int _activeTabIndex;
 	private bool HasOverflow;
@@ -468,45 +473,45 @@ public partial class Tabs {
 
 
 	[JSInvokable]
-	public async Task HandleArrowUpKey() {
+	public Task HandleArrowUpKey() => this.RunAndReportAsync(async () => {
 		if (this.TryFindFocusableTab(-1, out var previousTab)) {
 			this._focusedTabIndex = previousTab.Index;
 			await previousTab.FocusAsync(false);
 		}
-	}
+	});
 	[JSInvokable]
-	public async Task HandleArrowDownKey() {
+	public Task HandleArrowDownKey() => this.RunAndReportAsync(async () => {
 		if (this.TryFindFocusableTab(1, out var nextTab)) {
 			this._focusedTabIndex = nextTab.Index;
 			await nextTab.FocusAsync(false);
 		}
-	}
+	});
 	[JSInvokable]
-	public async Task HandleArrowLeftKey() {
+	public Task HandleArrowLeftKey() => this.RunAndReportAsync(async () => {
 		if (this.TryFindFocusableTab(-1, out var previousTab)) {
 			this._focusedTabIndex = previousTab.Index;
 			await previousTab.FocusAsync(false);
 		}
-	}
+	});
 	[JSInvokable]
-	public async Task HandleArrowRightKey() {
+	public Task HandleArrowRightKey() => this.RunAndReportAsync(async () => {
 		if (this.TryFindFocusableTab(1, out var nextTab)) {
 			this._focusedTabIndex = nextTab.Index;
 			await nextTab.FocusAsync(false);
 		}
-	}
+	});
 	[JSInvokable]
-	public async Task HandleEnterKey() {
+	public Task HandleEnterKey() => this.RunAndReportAsync(async () => {
 		await this.ActivateTabByIndexAsync(this._focusedTabIndex);
-	}
+	});
 	[JSInvokable]
-	public async Task HandleHomeKey() {
+	public Task HandleHomeKey() => this.RunAndReportAsync(async () => {
 		await this.ActivateFirstTabAsync();
-	}
+	});
 	[JSInvokable]
-	public async Task HandleEndKey() {
+	public Task HandleEndKey() => this.RunAndReportAsync(async () => {
 		await this.ActivateLastTabAsync();
-	}
+	});
 
 	[JSInvokable]
 	public void HandleTabListScrolled(int[] visibleIndices) {
@@ -547,10 +552,16 @@ public partial class Tabs {
 	}
 	private void ConfigureTabs() {
 		this.RunAfterRender(() => {
-			var visibleTabIndexes = this.module?.Invoke<int[]>("getVisibleTabs", this.tabsInstance);
-			this.HandleTabListScrolled(visibleTabIndexes ?? []);
+			this.HandleTabListScrolled(this.GetVisibleTabs());
 		});
 		this.ActivateTab(false);
+	}
+	private int[] GetVisibleTabs() {
+		// Without its script the component cannot measure, so it shows every tab.
+		if (this.module is null) {
+			return [.. this.tabItems.Select(t => t.Index)];
+		}
+		return this.module.Invoke<int[]>("getVisibleTabs", this.tabsInstance) ?? [];
 	}
 
 	private void CheckTabTypeChanged(ParameterView parameters) {
@@ -579,8 +590,7 @@ public partial class Tabs {
 		}
 	}
 	private void OnOverflowModeChanged() {
-		var visibleTabIndexes = this.module?.Invoke<int[]>("getVisibleTabs", this.tabsInstance);
-		this.HandleTabListScrolled(visibleTabIndexes ?? []);
+		this.HandleTabListScrolled(this.GetVisibleTabs());
 		Task.Run(async () => {
 			await Task.Delay(150);
 			this.module?.InvokeVoid("update", this.tabsInstance);
@@ -636,8 +646,8 @@ public partial class Tabs {
 
 	protected override async Task OnAfterFirstRenderAsync() {
 		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/Tabs/Tabs.razor.js";
-		this.module = await this.JSApp.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
-		this.module.InvokeVoid(
+		this.module = await this.JSApp.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+		this.module?.InvokeVoid(
 			"connect",
 			this.tabsInstance,
 			this.dotnetRef,

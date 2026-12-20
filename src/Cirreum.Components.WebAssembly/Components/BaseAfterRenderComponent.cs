@@ -149,6 +149,27 @@ public abstract class BaseAfterRenderComponent : ComponentBase, IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Runs work that the browser or a timer started, and gives its failure to the application.
+	/// </summary>
+	/// <param name="work">The work to run.</param>
+	/// <remarks>
+	/// Blazor sees the exceptions of the events it raises itself. Work that starts anywhere else has to hand them over,
+	/// or they never reach an error boundary.
+	/// </remarks>
+	private protected async Task RunAndReportAsync(Func<Task> work) {
+		if (this.IsDisposing || this.IsDisposed) {
+			return;
+		}
+		try {
+			await this.InvokeAsync(work);
+		} catch (OperationCanceledException) {
+			// Blazor does not treat a canceled event as an error either.
+		} catch (Exception ex) {
+			await this.DispatchExceptionAsync(ex);
+		}
+	}
+
+	/// <summary>
 	/// Method is called only once when component is first rendered.
 	/// </summary>
 	/// <returns>A task that represents the asynchronous operation.</returns>

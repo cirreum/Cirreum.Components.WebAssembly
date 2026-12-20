@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Targets `net11.0` only. `net10.0` applications stay on 2.x. See [MIGRATION-v3.md](MIGRATION-v3.md).
+- Errors from your own handlers reach your `ErrorBoundary`. `ContextMenuButton`, `ContextMenuLink`, `TreeView` and
+  `TextSearch` swallowed them, and `ToastContainer` only logged them. `DataGrid` row handlers still swallow them.
+- The key handlers of `DropdownBase` and `ContextMenuBase`, which the scripts call, return a `Task`.
+- `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
+
+### Changed
+
+- The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
+- References `Cirreum.ExpressionBuilder`, `Cirreum.Storage.Browser` and `Cirreum.Startup` 2.0.0-preview.1.
+
+### Fixed
+
+- A component whose script cannot be loaded keeps showing its content. The script is requested a second time, and the error
+  is logged. The failure went to the `ErrorBoundary`. For `DataGrid` it still does.
+- An error in a handler wrapped with `EventUtil.AsNonRenderingEventHandler` reaches the `ErrorBoundary` around the
+  component. It went to the application's global error handler.
+- `DropdownButton`, `NavListDropdownButton`, `ContextMenuButton`, `ContextMenuLink` and `Tabs` can render on a server. They
+  loaded a script before there was a browser. `Tabs` shows its tabs only once the browser takes over.
+
 ## [2.5.2] - 2026-12-14
 
 ### Updated

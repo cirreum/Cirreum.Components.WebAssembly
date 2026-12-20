@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System.Threading.Tasks;
 
@@ -10,6 +11,9 @@ public partial class FileSelector : IAsyncDisposable {
 	[Inject]
 	protected IJSRuntime JSRuntime { get; set; } = default!;
 	private IJSInProcessObjectReference? module;
+
+	[Inject]
+	private ILogger<FileSelector> Logger { get; set; } = default!;
 
 	/// <summary>
 	/// Gets or sets the elements unique identifier.
@@ -154,20 +158,15 @@ public partial class FileSelector : IAsyncDisposable {
 	protected override async Task OnAfterFirstRenderAsync() {
 		if (this.AnchorId.HasValue() && this.Id.HasValue()) {
 			const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/FileSelection/FileSelector.razor.js";
-			this.module = await this.JSRuntime.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
-			await this.module.InvokeVoidAsync("attachClickHandler", this.AnchorId, this.Id);
+			this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+			this.module?.InvokeVoid("attachClickHandler", this.AnchorId, this.Id);
 		}
 	}
 
-	protected override async ValueTask DisposeAsyncCore() {
-		if (this.module is not null) {
-			try {
-				await this.module.InvokeVoidAsync("detachClickHandler", this.AnchorId);
-				await this.module.DisposeAsync();
-			} catch (JSDisconnectedException) {
-				// Circuit disconnected, safe to ignore
-			}
-		}
+	protected override void Dispose(bool disposing) {
+		this.module?.InvokeVoid("detachClickHandler", this.AnchorId);
+		this.module?.Dispose();
+		base.Dispose(disposing);
 	}
 
 }

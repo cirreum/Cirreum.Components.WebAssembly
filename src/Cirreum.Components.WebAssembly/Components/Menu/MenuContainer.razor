@@ -29,7 +29,7 @@
 			var oldMenu = CurrentMenu;
 			CurrentMenu = null;
 			ClickDetector.Unregister(oldMenu.MenuId);
-			_ = oldMenu.HideAsync(false);
+			_ = RunAndReportAsync(() => oldMenu.HideAsync(false));
 		}
 
 		//
@@ -43,7 +43,7 @@
 			if (CurrentMenu is not null) {
 				ClickDetector.Register(
 					CurrentMenu.MenuId,
-					ClickedOutsideAsync,
+					(id) => RunAndReportAsync(() => ClickedOutsideAsync(id)),
 					ignoreOutside: triggerElementId.HasValue() ? new string[] { triggerElementId } : []);
 				await CurrentMenu.OnOpenedAsync();
 			}

@@ -4,7 +4,7 @@
 [![NuGet Downloads](https://img.shields.io/nuget/dt/Cirreum.Components.WebAssembly.svg?style=flat-square&labelColor=1F1F1F&color=003D8F)](https://www.nuget.org/packages/Cirreum.Components.WebAssembly/)
 [![GitHub Release](https://img.shields.io/github/v/release/cirreum/Cirreum.Components.WebAssembly?style=flat-square&labelColor=1F1F1F&color=FF3B2E)](https://github.com/cirreum/Cirreum.Components.WebAssembly/releases)
 [![License](https://img.shields.io/badge/license-MIT-F2F2F2?style=flat-square&labelColor=1F1F1F)](https://github.com/cirreum/Cirreum.Components.WebAssembly/blob/main/LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-11.0-003D8F?style=flat-square&labelColor=1F1F1F)](https://dotnet.microsoft.com/)
 
 A complete, production-ready UI component library for **Blazor WebAssembly**, built as part of the Cirreum application framework.
 
@@ -148,6 +148,22 @@ Use any component:
     <p>Hello from Cirreum.</p>
 </Dialog>
 ```
+
+---
+
+## Error Handling
+
+The components handle only the failures they understand. Everything else reaches your application.
+
+- **Your handlers.** An exception in a handler that you give to a component reaches the nearest `ErrorBoundary`, also when a
+  script or a timer started the call. Catch what you expect inside the handler. `DataGrid` row handlers are the exception:
+  they still swallow it.
+- **A component's script.** If it cannot be loaded, the error is logged and the component keeps showing its content, without
+  the features that need the script. `DataGrid` is the exception here too.
+- **Your own JavaScript calls.** The .NET 11 analyzer BL0016 asks for a `try`/`catch` around them. Follow it where the user
+  should see something else when the call fails, and let the other errors reach your `ErrorBoundary`.
+
+Put an `ErrorBoundary` around the body of your layout. Without one, an error ends in Blazor's global error message.
 
 ---
 

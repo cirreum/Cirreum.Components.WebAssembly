@@ -1,0 +1,15 @@
+<DataGrid TData="Person" Data="@this.Data" ItemKey="p => p.Id">
+	<DataGridColumn TData="Person" Field="Name" />
+	<DataGridColumn TData="Person" Field="Age" />
+	<DataGridColumn TData="Person" Field="City" />
+	<DataGridDetailTemplate TData="Person">
+		<p class="detail">@context.Name</p>
+	</DataGridDetailTemplate>
+</DataGrid>
+
+@code {
+
+	[Parameter]
+	public IEnumerable<Person>? Data { get; set; }
+
+}

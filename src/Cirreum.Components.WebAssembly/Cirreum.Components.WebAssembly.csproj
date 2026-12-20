@@ -4,6 +4,8 @@
 		<RootNamespace>Cirreum</RootNamespace>
 		<Description>The Cirreum Component Library for WebAssembly.</Description>
 		<PackageTags>cirreum;blazor;webassembly;components;ui</PackageTags>
+		<!-- BL0016 asks for a try/catch around every JavaScript call. A failed call should surface. -->
+		<NoWarn>$(NoWarn);BL0016</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -13,16 +15,16 @@
 	<ItemGroup>
 
 		<PackageReference Include="AspNetCore.SassCompiler" Version="1.109.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="11.0.1" />
 		<PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 	
 		<!-- Cirreum Packages -->
-		<PackageReference Include="Cirreum.ExpressionBuilder" Version="1.0.108" />
-		<PackageReference Include="Cirreum.Storage.Browser" Version="1.0.109" />
-		<PackageReference Include="Cirreum.Startup" Version="1.0.128" />
+		<PackageReference Include="Cirreum.ExpressionBuilder" Version="2.0.0-preview.1" />
+		<PackageReference Include="Cirreum.Storage.Browser" Version="2.0.0-preview.1" />
+		<PackageReference Include="Cirreum.Startup" Version="2.0.0-preview.1" />
 	
 	</ItemGroup>
 

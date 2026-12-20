@@ -1,11 +1,13 @@
 ﻿namespace Cirreum.Components;
 
 using Cirreum.Startup;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System.Diagnostics.CodeAnalysis;
 
 public class ClickDetectorService(
-	IJSRuntime JS
+	IJSRuntime JS,
+	ILogger<ClickDetectorService> logger
 ) : IClickDetectorService,
 	IAutoInitialize,
 	IDisposable {
@@ -20,6 +22,7 @@ public class ClickDetectorService(
 	private IJSInProcessObjectReference? module;
 	private readonly Dictionary<string, DotNetObjectReference<TargetElementCallback>> references = [];
 	private bool _initialized;
+	private bool _ready;
 
 	public void Dispose() {
 		if (this.isDisposed is false) {
@@ -44,10 +47,11 @@ public class ClickDetectorService(
 		}
 		this._initialized = true;
 		ObjectDisposedException.ThrowIf(this.isDisposed, this);
-		this.module ??= await JS.InvokeAsync<IJSInProcessObjectReference>("import", MODULE_PATH);
+		this.module = await JS.LoadScriptAsync(MODULE_PATH, logger);
+		this._ready = true;
 	}
 	void ThrowIfNotInitialized() {
-		if (this.module is null) {
+		if (!this._ready) {
 			throw new InvalidOperationException("The ClickDetectorService has not been initialized.");
 		}
 	}
@@ -62,12 +66,17 @@ public class ClickDetectorService(
 			throw new InvalidOperationException("ElementId already registered.");
 		}
 
+		// Without its script the service cannot see clicks.
+		if (this.module is null) {
+			return;
+		}
+
 		var targetElementCallbacks = new TargetElementCallback(outsideClick, insideClick);
 		var callbackRef = DotNetObjectReference.Create(targetElementCallbacks);
 
 		references.Add(elementId, callbackRef);
 
-		this.module!.InvokeVoid(
+		this.module.InvokeVoid(
 			REGISTER_METHOD,
 			elementId,
 			callbackRef,

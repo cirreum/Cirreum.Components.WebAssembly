@@ -1,6 +1,7 @@
 ﻿namespace Cirreum.Components;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 /// <summary>
@@ -13,6 +14,9 @@ public partial class TreeView : BaseAfterRenderComponent {
 	internal readonly List<TreeViewNode> ChildNodes = [];
 	private string ScrollbarBehaviorTargetId = "";
 	private IJSInProcessObjectReference? module;
+
+	[Inject]
+	private ILogger<TreeView> Logger { get; set; } = default!;
 
 	internal string ActiveDescendant { get; set; } = "";
 	private string TreeViewWrapperStyle => StyleBuilder
@@ -732,7 +736,7 @@ public partial class TreeView : BaseAfterRenderComponent {
 
 	protected override async Task OnAfterFirstRenderAsync() {
 		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/TreeView/TreeView.razor.js";
-		this.module = await this.JSRuntime.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
+		this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
 		if (this.AutoExpandAll && this.Model is not null) {
 			this.ExpandAllCore();
 		}

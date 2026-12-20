@@ -227,13 +227,14 @@ public partial class Tooltip {
 				this.Open();
 				return;
 			}
-			this.OpenDelayTimer = new Timer((_) => {
+			this.OpenDelayTimer = new Timer((_) => _ = this.RunAndReportAsync(() => {
 				if (this.IsEntered) {
 					this.Open();
 				} else {
 					this.CancelTimer();
 				}
-			}, null, this.ResolvedDelay, Timeout.Infinite);
+				return Task.CompletedTask;
+			}), null, this.ResolvedDelay, Timeout.Infinite);
 		}
 	}
 	private void Open() {

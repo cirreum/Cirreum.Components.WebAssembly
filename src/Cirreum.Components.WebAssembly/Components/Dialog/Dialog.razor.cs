@@ -228,7 +228,15 @@ public partial class Dialog : IDisposable {
 			// after removing from DialogReferences
 
 		} else if (this.IsDisplayStatic is false) {
-			_ = this.HideAsync();
+			_ = this.HideAndReportAsync();
+		}
+	}
+
+	private async Task HideAndReportAsync() {
+		try {
+			await this.HideAsync();
+		} catch (Exception ex) {
+			await this.DispatchExceptionAsync(ex);
 		}
 	}
 

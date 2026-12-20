@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System.Threading.Tasks;
 
@@ -28,6 +29,9 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 
 	[Inject]
 	IJSRuntime JSRuntime { get; set; } = default!;
+
+	[Inject]
+	private ILogger<ContextMenuBase> Logger { get; set; } = default!;
 
 	/// <summary>
 	/// The text to display for the button.
@@ -74,28 +78,20 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 	protected async Task ClickHandler(MouseEventArgs args) {
 
 		if (args.Detail == 2) {
-			try {
-				if (this.OnDoubleClicked.HasDelegate) {
-					await this.OnDoubleClicked.InvokeAsync(args);
-				}
-			} catch {
-				// swallow user errors
+			if (this.OnDoubleClicked.HasDelegate) {
+				await this.OnDoubleClicked.InvokeAsync(args);
 			}
 			return; // don't select on dbl click
 		}
 
-		if (args.Detail == 1) {
-			try {
-				if (this.OnClicked.HasDelegate) {
-					await this.OnClicked.InvokeAsync(args);
-				}
-			} catch {
-				// swallow user errors
+		try {
+			if (args.Detail == 1 && this.OnClicked.HasDelegate) {
+				await this.OnClicked.InvokeAsync(args);
 			}
-		}
-
-		if (this.IsMenuShowing) {
-			await this.MenuRef!.CloseAsync();
+		} finally {
+			if (this.IsMenuShowing) {
+				await this.MenuRef!.CloseAsync();
+			}
 		}
 
 	}
@@ -118,33 +114,36 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 		base.OnInitialized();
 		this.dotnetRef = DotNetObjectReference.Create(this);
 	}
-	protected async override Task OnInitializedAsync() {
-		const string jsPath = $"./_content/Cirreum.Components.WebAssembly/Components/Menu/{nameof(ContextMenuButton)}.razor.js";
-		this.module = await this.JSRuntime.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
-		await base.OnInitializedAsync();
-	}
 	protected async override Task OnAfterRenderAsync(bool firstRender) {
 
+		await base.OnAfterRenderAsync(firstRender);
+
+		if (firstRender) {
+			const string jsPath = $"./_content/Cirreum.Components.WebAssembly/Components/Menu/{nameof(ContextMenuButton)}.razor.js";
+			this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+		}
+
+		if (this.module is null) {
+			return;
+		}
+
 		if (this.IsDisabled) {
-			if (this.isConnected && this.module is not null) {
+			if (this.isConnected) {
 				this.module.InvokeVoid(
 					"Disconnect",
 					this.ElementId);
 				this.isConnected = false;
 			}
-			await base.OnAfterRenderAsync(firstRender);
 			return;
 		}
 
-		if (this.isConnected is false && this.module is not null) {
+		if (this.isConnected is false) {
 			this.module.InvokeVoid(
 				"Connect",
 				this.ElementId,
 				this.dotnetRef);
 			this.isConnected = true;
 		}
-
-		await base.OnAfterRenderAsync(firstRender);
 
 	}
 
@@ -156,30 +155,30 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 	}
 
 	[JSInvokable]
-	public async void HandleArrowUpKey() {
+	public Task HandleArrowUpKey() => this.RunAndReportAsync(async () => {
 		if (this.IsMenuShowing) {
 			await this.MenuInternal!.FocusLastAsync();
 			return;
 		}
 		await this.MenuRef!.ShowAsync(-1, -1);
-	}
+	});
 	[JSInvokable]
-	public async void HandleArrowDownKey() {
+	public Task HandleArrowDownKey() => this.RunAndReportAsync(async () => {
 		if (this.IsMenuShowing) {
 			await this.MenuInternal!.FocusFirstAsync();
 			return;
 		}
 		await this.MenuRef!.ShowAsync(-1, -1);
-	}
+	});
 	[JSInvokable]
-	public async void HandleEscapeKey() {
+	public Task HandleEscapeKey() => this.RunAndReportAsync(async () => {
 		if (this.IsMenuShowing) {
 			await this.MenuRef!.CloseAsync();
 		}
-	}
+	});
 	[JSInvokable]
-	public async void HandleEnterOrSpace() {
+	public Task HandleEnterOrSpace() => this.RunAndReportAsync(async () => {
 		await this.ClickHandler(new MouseEventArgs() { Detail = 1 });
-	}
+	});
 
 }

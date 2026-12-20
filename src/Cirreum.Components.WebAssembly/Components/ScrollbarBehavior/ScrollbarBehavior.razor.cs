@@ -1,6 +1,7 @@
 ﻿namespace Cirreum.Components;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 /// <summary>
@@ -92,6 +93,9 @@ public partial class ScrollbarBehavior {
 	/// The JavaScript module reference for interop operations.
 	/// </summary>
 	private IJSInProcessObjectReference? module;
+
+	[Inject]
+	private ILogger<ScrollbarBehavior> Logger { get; set; } = default!;
 
 	/// <summary>
 	/// JavaScript function name for adding scrollbar behavior.
@@ -264,7 +268,7 @@ public partial class ScrollbarBehavior {
 	/// </remarks>
 	protected override async Task OnAfterFirstRenderAsync() {
 		const string jsPath = $"./_content/Cirreum.Components.WebAssembly/Components/{nameof(ScrollbarBehavior)}/{nameof(ScrollbarBehavior)}.razor.js";
-		this.module = await this.JS.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
+		this.module = await this.JS.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
 		this.EnsureShowDelay();
 		this.EnsureHideDelay();
 		this.AddScrollbarBehavior();
@@ -282,9 +286,7 @@ public partial class ScrollbarBehavior {
 	/// Handles <see cref="JSDisconnectedException"/> gracefully during disposal.
 	/// </remarks>
 	protected override void Dispose(bool disposing) {
-		try {
-			this.RemoveScrollbarBehavior(false);
-		} catch (JSDisconnectedException) { }
+		this.RemoveScrollbarBehavior(false);
 		this.module?.Dispose();
 	}
 

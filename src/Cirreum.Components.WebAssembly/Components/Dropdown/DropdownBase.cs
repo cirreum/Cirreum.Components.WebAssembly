@@ -3,6 +3,7 @@
 using Cirreum.Components.Interop;
 using Cirreum.Extensions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System;
 using System.Threading.Tasks;
@@ -244,7 +245,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		}
 
 		this.RunAfterRender(async () => {
-			this.ClickDetectorService.Register(this.ElementId, async (id) => { await this.HideAsync(); });
+			this.ClickDetectorService.Register(this.ElementId, (id) => this.RunAndReportAsync(this.HideAsync));
 			if (this.OnDropdownShown.HasDelegate) {
 				await this.OnDropdownShown.InvokeAsync();
 			}
@@ -428,6 +429,9 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	private DotNetObjectReference<DropdownBase<TItemType>>? dotnetRef;
 	private IJSInProcessObjectReference? module;
 
+	[Inject]
+	private ILogger<DropdownBase<TItemType>> Logger { get; set; } = default!;
+
 	protected ElementReference PopperRef { get; set; }
 	protected ElementReference TargetElement { get; set; }
 
@@ -569,10 +573,6 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		base.OnInitialized();
 
 	}
-	protected async override Task OnInitializedAsync() {
-		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/Dropdown/DropdownButton.razor.js";
-		this.module = await this.JSApp.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
-	}
 	protected override Task OnAfterFirstRenderAsync() {
 		this.ChildOfNavbar = this.JSApp.IsChildOf(this.TargetElement, NAVBAR_SELECTOR);
 		return Task.CompletedTask;
@@ -581,18 +581,26 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 
 		await base.OnAfterRenderAsync(firstRender);
 
+		if (firstRender) {
+			const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/Dropdown/DropdownButton.razor.js";
+			this.module = await this.JSApp.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
+		}
+
+		if (this.module is null) {
+			return;
+		}
+
 		if (this.IsDisabled) {
-			if (this.isConnected && this.module is not null) {
+			if (this.isConnected) {
 				this.module.InvokeVoid(
 					"Disconnect",
 					this.ElementId);
 				this.isConnected = false;
 			}
-			await base.OnAfterRenderAsync(firstRender);
 			return;
 		}
 
-		if (this.isConnected is false && this.module is not null) {
+		if (this.isConnected is false) {
 			this.module.InvokeVoid(
 				"Connect",
 				this.ElementId,
@@ -669,7 +677,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	}
 
 	[JSInvokable]
-	public async void HandleArrowUpKey() {
+	public Task HandleArrowUpKey() => this.RunAndReportAsync(async () => {
 
 		if (this.IsShowing is false) {
 			await this.ShowAsync();
@@ -690,9 +698,9 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 			await this.FocusPreviousItem();
 
 		}
-	}
+	});
 	[JSInvokable]
-	public async void HandleArrowDownKey() {
+	public Task HandleArrowDownKey() => this.RunAndReportAsync(async () => {
 
 		if (this.IsShowing is false) {
 			await this.ShowAsync();
@@ -714,24 +722,24 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 
 		}
 
-	}
+	});
 	[JSInvokable]
-	public async void HandleEscapeKey() {
+	public Task HandleEscapeKey() => this.RunAndReportAsync(async () => {
 		if (this.IsShowing) {
 			await this.HideAsync();
 		}
-	}
+	});
 	[JSInvokable]
-	public async void HandleEnterKey() {
+	public Task HandleEnterKey() => this.RunAndReportAsync(async () => {
 		if (this.IsShowing) {
 			var focusedItem = this.InternalItems.FirstOrDefault(i => i.IsFocused);
 			if (focusedItem is not null) {
 				await this.HandleItemSelectionAsync(focusedItem);
 			}
 		}
-	}
+	});
 	[JSInvokable]
-	public async void HandleTabKey(string id, bool direction) {
+	public Task HandleTabKey(string id, bool direction) => this.RunAndReportAsync(async () => {
 		if (this.IsShowing) {
 			if (this.DropdownId == id) {
 				if (direction is false) {
@@ -746,6 +754,6 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 				await this.HideAsync();
 			}
 		}
-	}
+	});
 
 }

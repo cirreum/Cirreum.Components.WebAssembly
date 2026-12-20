@@ -12,7 +12,6 @@ using System.Threading.Tasks;
 /// </summary>
 public partial class ToastContainer : IDisposable {
 
-	private readonly ILogger<ToastContainer> _logger;
 	private readonly IToastService _toastService;
 	private readonly RenderFragment _renderToasts;
 	private readonly RenderFragment<IGrouping<string, ToastInstance>> _renderBottomUpToasts;
@@ -27,15 +26,12 @@ public partial class ToastContainer : IDisposable {
 	/// <summary>
 	/// Constructor
 	/// </summary>
-	/// <param name="logger">The logger instance</param>
 	/// <param name="toastService">The <see cref="IToastService"/></param>
 	/// <param name="navManager">The <see cref="NavigationManager"/></param>
 	public ToastContainer(
-		ILogger<ToastContainer> logger,
 		IToastService toastService,
 		NavigationManager navManager) {
 
-		this._logger = logger;
 		this._toastService = toastService;
 		this._navManager = navManager;
 
@@ -228,13 +224,13 @@ public partial class ToastContainer : IDisposable {
 			try {
 				// Trigger the callback
 				removedToast.Options.OnClosed?.Invoke(removedToast);
-
-				// Update UI and check for pending toasts
-				this.StateHasChanged();
-				this.ShowNextAvailableToast();
 			} catch (Exception ex) {
-				this._logger.LogError(ex, "Exception encountered calling onClosed callback");
+				_ = this.DispatchExceptionAsync(ex);
 			}
+
+			// Update UI and check for pending toasts
+			this.StateHasChanged();
+			this.ShowNextAvailableToast();
 		}
 	}
 

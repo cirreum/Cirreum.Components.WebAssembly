@@ -1,12 +1,16 @@
 ﻿namespace Cirreum.Components;
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System.Threading;
 
 public partial class FocusTrap : BaseAfterRenderComponent {
 	private IJSInProcessObjectReference? module;
 	private ElementReference firstItemRef;
+
+	[Inject]
+	private ILogger<FocusTrap> Logger { get; set; } = default!;
 
 	[Parameter]
 	public RenderFragment ChildContent { get; set; } = default!;
@@ -57,20 +61,12 @@ public partial class FocusTrap : BaseAfterRenderComponent {
 		}
 
 		if (!this.hasFocusTrap && this.module is not null) {
-			try {
-				var added = this.module.Invoke<bool>("activate", this.ElementId, (int)this.FocusType);
-				if (added) {
-					this.hasFocusTrap = true;
-					if (this.FocusType == DefaultFocusType.Default && !cancellationToken.IsCancellationRequested) {
-						await this.firstItemRef.FocusAsync();
-					}
+			var added = this.module.Invoke<bool>("activate", this.ElementId, (int)this.FocusType);
+			if (added) {
+				this.hasFocusTrap = true;
+				if (this.FocusType == DefaultFocusType.Default) {
+					await this.firstItemRef.FocusAsync();
 				}
-			} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-				// Expected during disposal
-			} catch (JSDisconnectedException) {
-				// Browser disconnected, ignore
-			} catch (JSException) {
-				// JS module may not be ready or other JS error, ignore for now
 			}
 		}
 	}
@@ -78,13 +74,7 @@ public partial class FocusTrap : BaseAfterRenderComponent {
 	private void DeactivateTrap() {
 		if (this.hasFocusTrap) {
 			this.hasFocusTrap = false;
-			try {
-				this.module?.InvokeVoid("deactivate", this.ElementId);
-			} catch (JSDisconnectedException) {
-				// Browser disconnected, ignore
-			} catch (JSException) {
-				// JS module issue, ignore during deactivation
-			}
+			this.module?.InvokeVoid("deactivate", this.ElementId);
 		}
 	}
 
@@ -93,16 +83,8 @@ public partial class FocusTrap : BaseAfterRenderComponent {
 			return;
 		}
 
-		try {
-
-			const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/FocusTrap/FocusTrap.razor.js";
-			this.module = await this.JSRuntime.InvokeAsync<IJSInProcessObjectReference>("import", this.DisposalToken, jsPath);
-
-		} catch (OperationCanceledException) when (this.DisposalToken.IsCancellationRequested) {
-			// Expected during disposal
-		} catch (JSDisconnectedException) {
-			// Browser disconnected during module load
-		}
+		const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/FocusTrap/FocusTrap.razor.js";
+		this.module = await this.JSRuntime.LoadScriptAsync(jsPath, this.Logger, this.DisposalToken);
 	}
 
 	protected override void Dispose(bool disposing) {

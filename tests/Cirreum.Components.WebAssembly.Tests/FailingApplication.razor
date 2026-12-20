@@ -1,0 +1,39 @@
+<ErrorBoundary>
+	<ChildContent>
+		@switch (this.Source) {
+			case "menu":
+				<ContextMenuButton Content="Menu" OnClicked="@Fail">
+					<MenuItem Label="Item" />
+				</ContextMenuButton>
+				break;
+			case "tree":
+				<TreeView Model="@_nodes" OnNodeSelected="@Fail" />
+				break;
+			case "search":
+				<TextSearch DebounceDelay="10" OnSearchChanged="@Fail" />
+				break;
+			case "dropdown":
+				<DropdownButton TItemType="string" Text="Choose" OnDropdownShow="@Fail">
+					<DropdownItemButton Value="@("a")">Item</DropdownItemButton>
+				</DropdownButton>
+				break;
+			case "toast":
+				<ToastContainer />
+				break;
+		}
+	</ChildContent>
+	<ErrorContent>
+		<p class="caught">@context.Message</p>
+	</ErrorContent>
+</ErrorBoundary>
+
+@code {
+
+	private readonly List<TreeViewModel> _nodes = [new() { Name = "Node" }];
+
+	[Parameter, EditorRequired]
+	public string Source { get; set; } = "";
+
+	private static void Fail() => throw new InvalidOperationException("from the application");
+
+}

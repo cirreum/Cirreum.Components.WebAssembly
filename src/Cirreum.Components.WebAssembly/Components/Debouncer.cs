@@ -89,8 +89,9 @@ public sealed class Debouncer : IDisposable {
 			this._timer = null;
 			try {
 				await this._action();
-			} catch {
-				// Silently catch exceptions
+			} catch (Exception ex) {
+				// A timer has no caller to throw to.
+				Console.Error.WriteLine(ex);
 			}
 		}, null, this._delay, Timeout.Infinite);
 	}

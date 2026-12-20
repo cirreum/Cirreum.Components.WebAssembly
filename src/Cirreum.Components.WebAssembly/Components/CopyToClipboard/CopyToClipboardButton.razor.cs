@@ -81,7 +81,7 @@ public partial class CopyToClipboardButton(
 			this.buttonState = new ButtonState(true, this.ShowLabel ? _copiedToClipboardText : "", this.ButtonClass, _biCopiedClass, _copiedToClipboardTitle);
 			await this.TriggerStateChange();
 			this.buttonState = previousState;
-		} catch {
+		} catch (JSException) {
 			this.buttonState = new ButtonState(true, this.ShowLabel ? _errorText : "", this.ButtonClass, _biErrorClass, _errorTitle);
 			await this.TriggerStateChange();
 			this.buttonState = previousState;

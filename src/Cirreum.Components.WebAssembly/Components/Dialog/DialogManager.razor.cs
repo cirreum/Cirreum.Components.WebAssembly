@@ -3,6 +3,7 @@
 using Cirreum.Components.Interop;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 public partial class DialogManager : IDisposable {
@@ -44,7 +45,11 @@ public partial class DialogManager : IDisposable {
 
 		// Gracefully close the dialog
 		if (dialogReference?.Instance != null) {
-			await dialogReference.Instance.CloseAsync(result);
+			try {
+				await dialogReference.Instance.CloseAsync(result);
+			} catch (Exception ex) {
+				await this.DispatchExceptionAsync(ex);
+			}
 			return;
 		}
 
@@ -127,11 +132,13 @@ public partial class DialogManager : IDisposable {
 
 	[Inject]
 	private IJSAppModule JS { get; set; } = default!;
+	[Inject]
+	private ILogger<DialogManager> Logger { get; set; } = default!;
 	private IJSInProcessObjectReference? module;
 	protected override async Task OnAfterRenderAsync(bool firstRender) {
 		if (firstRender && !this._disposed) {
 			const string jsPath = "./_content/Cirreum.Components.WebAssembly/Components/Dialog/DialogManager.razor.js";
-			this.module = await this.JS.InvokeAsync<IJSInProcessObjectReference>("import", jsPath);
+			this.module = await this.JS.LoadScriptAsync(jsPath, this.Logger, this._cancellationTokenSource.Token);
 		}
 	}
 
@@ -170,6 +177,7 @@ public partial class DialogManager : IDisposable {
 		}
 
 		this._disposed = true;
+		this._cancellationTokenSource.Cancel();
 
 		this.NavigationManager.LocationChanged -= this.OnLocationChanged;
 
@@ -184,7 +192,7 @@ public partial class DialogManager : IDisposable {
 				dialogRef.Instance?.RemoveDraggability();
 				dialogRef.SetResultsAndCompleteTask(DialogResult.Cancel());
 			} catch (Exception ex) {
-				Console.Error.WriteLine($"warn: Error during dialog cleanup: {ex.Message}");
+				this.Logger.LogWarning(ex, "A dialog could not be cleaned up.");
 			}
 		}
 		this.DialogReferences.Clear();

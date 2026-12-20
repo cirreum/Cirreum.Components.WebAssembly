@@ -1,0 +1,68 @@
+@switch (this.Component) {
+	case nameof(Accordion):
+		<Accordion><AccordionItem Header="Header" IsExpanded="true">Content</AccordionItem></Accordion>
+		break;
+	case nameof(Checkbox):
+		<Checkbox Label="Content" />
+		break;
+	case nameof(CollapseCard):
+		<CollapseCard Title="Header">Content</CollapseCard>
+		break;
+	case nameof(ContextMenuButton):
+		<ContextMenuButton Content="Content"><MenuItem Label="Item" /></ContextMenuButton>
+		break;
+	case nameof(ContextMenuLink):
+		<ContextMenuLink Content="Content"><MenuItem Label="Item" /></ContextMenuLink>
+		break;
+	case nameof(Dialog):
+		<Dialog>Content</Dialog>
+		break;
+	case nameof(DialogContainer):
+		<DialogContainer />
+		break;
+	case "Dropdown":
+		<OneDropdown />
+		break;
+	case nameof(FileSelector):
+		<FileSelector />
+		break;
+	case nameof(FocusTrap):
+		<FocusTrap IsActive="true">Content</FocusTrap>
+		break;
+	case nameof(MenuContainer):
+		<MenuContainer />
+		break;
+	case "NavListDropdown":
+		<NavListDropdownButton TItemType="string" Text="Content"><DropdownItemButton Value="@("a")">Item</DropdownItemButton></NavListDropdownButton>
+		break;
+	case nameof(Popover):
+		<Popover>Content</Popover>
+		break;
+	case nameof(ScrollToTop):
+		<ScrollToTop />
+		break;
+	case nameof(Tabs):
+		<Tabs><Tab Name="First">Content</Tab></Tabs>
+		break;
+	case nameof(TextSearch):
+		<TextSearch Label="Content" />
+		break;
+	case nameof(ToastContainer):
+		<ToastContainer />
+		break;
+	case nameof(Tooltip):
+		<Tooltip Title="Title">Content</Tooltip>
+		break;
+	case nameof(TreeView):
+		<TreeView Model="@([new() { Name = "Content" }])" />
+		break;
+	default:
+		throw new InvalidOperationException($"There is no sample for {this.Component}.");
+}
+
+@code {
+
+	[Parameter, EditorRequired]
+	public string Component { get; set; } = "";
+
+}

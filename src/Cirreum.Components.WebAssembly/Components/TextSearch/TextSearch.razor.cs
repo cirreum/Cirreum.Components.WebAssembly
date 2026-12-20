@@ -134,9 +134,8 @@ public partial class TextSearch : IDisposable {
 
 	protected override void OnInitialized() {
 		base.OnInitialized();
-		this._debouncer.Initialize(this.DebounceDelay, async () => {
-			await this.OnSearchChanged.InvokeAsync(this.SearchValue);
-		});
+		this._debouncer.Initialize(this.DebounceDelay, () =>
+			this.RunAndReportAsync(() => this.OnSearchChanged.InvokeAsync(this.SearchValue)));
 	}
 
 	protected override async Task OnAfterRenderAsync(bool firstRender) {

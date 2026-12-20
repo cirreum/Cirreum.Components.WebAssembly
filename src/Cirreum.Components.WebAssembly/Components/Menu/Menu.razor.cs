@@ -350,7 +350,7 @@ public partial class Menu {
 			this.RunAfterRender(() => {
 				this.mouseButtonHandler = this.Trigger.AddMouseButtonListener(
 					this.JSApp,
-					async (e) => await this.ToggleMenu(e),
+					(e) => _ = this.RunAndReportAsync(() => this.ToggleMenu(e)),
 					800,
 					this.TriggerButton);
 #if DEBUG
