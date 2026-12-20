@@ -234,6 +234,15 @@ public partial class Menu {
 			await this.OnMenuItemSelected.InvokeAsync(item);
 		}
 	}
+	async Task IMenuInternal.RunForApplicationAsync(Func<Task> work) {
+		try {
+			await work();
+		} catch (OperationCanceledException) {
+			// Blazor does not treat a canceled event as an error either.
+		} catch (Exception ex) {
+			await this.DispatchExceptionAsync(ex);
+		}
+	}
 	async Task IMenuInternal.HideAsync(bool notifyContainer) {
 		if (this.IsShowing) {
 			await this.CloseMenuAsync(notifyContainer);
@@ -245,12 +254,12 @@ public partial class Menu {
 			this.MenuItems[0].EnableFocus();
 		}
 		if (this.OnMenuShown.HasDelegate) {
-			await this.OnMenuShown.InvokeAsync();
+			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuShown.InvokeAsync());
 		}
 	}
 	async Task IMenuInternal.OnClosedAsync() {
 		if (this.OnMenuHidden.HasDelegate) {
-			await this.OnMenuHidden.InvokeAsync();
+			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuHidden.InvokeAsync());
 		}
 		if (this.Trigger.HasValue()) {
 			this.JSApp.FocusElement(this.Trigger, true);
@@ -274,7 +283,7 @@ public partial class Menu {
 		}
 
 		if (this.OnMenuHide.HasDelegate) {
-			await this.OnMenuHide.InvokeAsync();
+			await ((IMenuInternal)this).RunForApplicationAsync(() => this.OnMenuHide.InvokeAsync());
 		}
 
 		foreach (var item in this.MenuItems) {
@@ -367,6 +376,11 @@ public partial class Menu {
 		Console.WriteLine($"Menu::Dispose => Trigger[{this.trigger}]");
 #endif
 		this.mouseButtonHandler?.Dispose();
+		if (this.IsShowing) {
+			// The container draws the menu, so it would stay on the screen without its page.
+			this.IsShowing = false;
+			this.MenuService.CloseMenu();
+		}
 		base.Dispose(disposing);
 	}
 

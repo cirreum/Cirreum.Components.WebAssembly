@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `Tabs` no longer draws the content of its panels again on every scroll and resize, only when a tab is hidden or comes back.
+  A `DataGrid` in a tab closed its open rows each time when the page built its list while rendering.
+- Errors from a menu's handlers, such as `OnItemSelected` and a `MenuItem`'s `OnClick`, reach the `ErrorBoundary` around the
+  menu. The items are drawn by the `MenuContainer` in the layout, so the errors missed it.
+- A menu that is open when its page goes away closes. It stayed on the screen.
+- A dialog that cannot be made draggable writes to the browser console. It showed the user a browser alert.
 - A component whose script cannot be loaded keeps showing its content. The script is requested a second time, and the error
   is logged. The failure went to the `ErrorBoundary`. For `DataGrid` it still does.
 - An error in a handler wrapped with `EventUtil.AsNonRenderingEventHandler` reaches the `ErrorBoundary` around the

@@ -1,0 +1,36 @@
+@page "/inputs"
+
+<PageTitle>Inputs</PageTitle>
+<h1>Inputs</h1>
+
+<EditForm Model="_model">
+	<Checkbox Label="Checkbox" @bind-Value="_model.Checked" />
+	<Switch Label="Switch" @bind-Value="_model.On" />
+</EditForm>
+<p>Checkbox: <span id="checked">@_model.Checked</span>, switch: <span id="on">@_model.On</span></p>
+
+<h2 class="h4">TextSearch</h2>
+<TextSearch Label="Search" OnSearchChanged="this.Search" />
+<p>Searched for: <span id="search">@_search</span></p>
+
+<h2 class="h4">FileSelector</h2>
+<FileSelector Multiple="true" MaximumFileCount="5" OnSelected="this.ShowFiles" />
+<p>Files: <span id="files">@_files</span></p>
+
+<h2 class="h4">CopyToClipboardButton</h2>
+<CopyToClipboardButton Text="Copied from the sample" ShowLabel="true" />
+
+@code {
+
+	private readonly InputsModel _model = new();
+	private string _search = "";
+	private string _files = "none";
+
+	private void Search(string text) => _search = text;
+
+	private void ShowFiles(List<IBrowserFile> files) {
+		_files = string.Join(", ", files.Select(f => f.Name));
+		this.StateHasChanged();
+	}
+
+}

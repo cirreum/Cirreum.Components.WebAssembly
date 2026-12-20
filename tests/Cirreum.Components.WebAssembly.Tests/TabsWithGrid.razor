@@ -1,0 +1,17 @@
+<Tabs>
+	<Tab Name="People"><PeopleGrid Data="@this.ReadPeople()" /></Tab>
+	<Tab Name="Other">Other content</Tab>
+</Tabs>
+
+@code {
+
+	/// <summary>How often the content of the tab was drawn.</summary>
+	public int Reads { get; private set; }
+
+	// A page often builds its list as it renders, so every redraw gives the grid a new one.
+	private List<Person> ReadPeople() {
+		this.Reads++;
+		return [new(1, "Ben", 30), new(2, "Ann", 50)];
+	}
+
+}

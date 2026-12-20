@@ -1,0 +1,40 @@
+@page "/content"
+
+<PageTitle>Content</PageTitle>
+<h1>Content</h1>
+
+<div class="row g-4">
+	<div class="col-lg-4">
+		<h2 class="h4">Accordion</h2>
+		<Accordion>
+			<AccordionItem Header="First" IsExpanded="true">First content</AccordionItem>
+			<AccordionItem Header="Second">Second content</AccordionItem>
+		</Accordion>
+	</div>
+	<div class="col-lg-4">
+		<h2 class="h4">CollapseCard</h2>
+		<CollapseCard Title="A card">Card content</CollapseCard>
+	</div>
+	<div class="col-lg-4">
+		<h2 class="h4">TreeView</h2>
+		<TreeView Model="_nodes" OnNodeSelected="this.Select" />
+		<p>Selected: <span id="node">@_node</span></p>
+	</div>
+</div>
+
+<h2 class="h4 mt-4">ScrollToTop</h2>
+<p>Scroll down for the button.</p>
+<div style="height: 150vh"></div>
+<p>The end.</p>
+
+@code {
+
+	private readonly List<TreeViewModel> _nodes = [
+		new() { Name = "Documents", Children = [new() { Name = "Letters" }, new() { Name = "Invoices" }] },
+		new() { Name = "Pictures" }
+	];
+	private string _node = "none";
+
+	private void Select(TreeViewModel? node) => _node = node?.Name ?? "none";
+
+}

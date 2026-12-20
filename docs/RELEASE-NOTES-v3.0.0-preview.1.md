@@ -15,6 +15,9 @@ a click did nothing and nothing said why. They now reach your `ErrorBoundary`. `
 **A component survives a lost connection.** When a component's script cannot be loaded, the component keeps showing its
 content and logs the error. `DataGrid` follows in a later preview.
 
+**`Tabs` leaves its content alone.** Scrolling or resizing drew the panels again, which could close the open rows of a
+`DataGrid` inside a tab. It now happens only when a tab is hidden or comes back.
+
 **On the .NET 11 previews of `Cirreum.ExpressionBuilder`, `Cirreum.Storage.Browser` and `Cirreum.Startup`.**
 
 ## Compatibility

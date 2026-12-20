@@ -165,6 +165,9 @@ The components handle only the failures they understand. Everything else reaches
 
 Put an `ErrorBoundary` around the body of your layout. Without one, an error ends in Blazor's global error message.
 
+Dialogs and toasts that you open through `IDialogService` and `IToastService` do not belong to a page. `DialogContainer` and
+`ToastContainer` draw them, so their errors reach the `ErrorBoundary` around the container, if there is one.
+
 ---
 
 ## Component Groups

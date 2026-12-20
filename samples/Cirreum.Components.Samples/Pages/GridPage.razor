@@ -1,0 +1,19 @@
+@page "/grid"
+
+<PageTitle>DataGrid</PageTitle>
+<h1>DataGrid</h1>
+<p>Clicked: <span id="clicked">@(_clicked?.Name ?? "nobody")</span></p>
+
+<PeopleGrid Data="_people" OnRowClicked="this.Click" />
+
+@code {
+
+	private readonly List<Person> _people = People.Create(60);
+	private Person? _clicked;
+
+	private void Click(Person person) {
+		_clicked = person;
+		this.StateHasChanged();
+	}
+
+}

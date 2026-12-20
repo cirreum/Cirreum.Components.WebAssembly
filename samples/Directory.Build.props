@@ -1,0 +1,18 @@
+<Project>
+
+	<Import Project="..\src\Directory.Build.props" />
+
+	<PropertyGroup Label="Sample Overrides">
+		<IsPackable>false</IsPackable>
+		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);BL0016</NoWarn>
+	</PropertyGroup>
+
+	<!-- With hot reload in the build, the browser asks for its settings before the app starts and waits up to
+	     five seconds for an answer. To use hot reload, set SamplesHotReload to true. -->
+	<PropertyGroup Label="No Hot Reload" Condition="'$(SamplesHotReload)' != 'true'">
+		<EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
+		<WasmEnableHotReload>false</WasmEnableHotReload>
+	</PropertyGroup>
+
+</Project>

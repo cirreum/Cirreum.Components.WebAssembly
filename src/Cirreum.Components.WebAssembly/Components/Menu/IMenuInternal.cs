@@ -17,6 +17,17 @@ internal interface IMenuInternal : IMenu {
 	Task HandleItemSelectionAsync(IMenuItem item);
 
 	/// <summary>
+	/// Runs application code, and reports its errors for the place in the page where the menu is declared.
+	/// </summary>
+	/// <remarks>
+	/// The <see cref="MenuContainer"/> draws the items, usually in the layout. An error that came from there would miss
+	/// the error boundary around the menu.
+	/// </remarks>
+	/// <param name="work">The application code to run.</param>
+	/// <returns>An awaitable <see cref="Task"/></returns>
+	Task RunForApplicationAsync(Func<Task> work);
+
+	/// <summary>
 	/// Register a child menu item.
 	/// </summary>
 	/// <param name="menuItem">The menu item.</param>

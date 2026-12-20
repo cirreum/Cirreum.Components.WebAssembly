@@ -1,0 +1,63 @@
+@page "/overlays"
+@inject IDialogService Dialogs
+@inject IToastService Toasts
+
+<PageTitle>Overlays</PageTitle>
+<h1>Overlays</h1>
+
+<h2 class="h4">Dropdown and context menu</h2>
+<div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+	<DropdownButton TItemType="string" Text="@($"Color: {_color}")" SelectedValue="@_color" SelectedValueChanged="this.ChooseColor">
+		<DropdownItemButton Value="@("red")">Red</DropdownItemButton>
+		<DropdownItemButton Value="@("green")">Green</DropdownItemButton>
+		<DropdownItemDivider />
+		<DropdownItemButton Value="@("blue")">Blue</DropdownItemButton>
+	</DropdownButton>
+	<ContextMenuButton Content="Right-click me" OnItemSelected="this.ChooseItem">
+		<MenuItem Label="Copy" Value="copy" />
+		<MenuItem Label="Paste" Value="paste" />
+		<MenuDivider />
+		<MenuItem Label="Disabled" Disabled="true" />
+	</ContextMenuButton>
+	<span id="chosen">Menu item: @_item</span>
+</div>
+
+<h2 class="h4">Tooltip and popover</h2>
+<div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+	<Tooltip Title="A plain title"><button class="btn btn-secondary">Hover me</button></Tooltip>
+	<Tooltip>
+		<TitleTemplate>A <strong>template</strong></TitleTemplate>
+		<ChildContent><button class="btn btn-secondary">Hover me too</button></ChildContent>
+	</Tooltip>
+	<button @ref="_popoverButton" class="btn btn-secondary" @onclick="() => _popover?.Open()">Popover</button>
+	<Popover @ref="_popover" TriggerElement="_popoverButton" OnOutsideClicked="this.ClosePopover">
+		<PopoverHeader>Header</PopoverHeader>
+		<PopoverBody>Click outside to close.</PopoverBody>
+	</Popover>
+</div>
+
+<h2 class="h4">Dialog and toast</h2>
+<div class="d-flex flex-wrap gap-3 align-items-center">
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowModal<DialogBody>("A modal"))">Modal</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowWindow<DialogBody>("Drag me by the title"))">Window</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowAlert("An alert"))">Alert</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Toasts.ShowSuccess("A toast", "Saved", "just now"))">Toast</button>
+</div>
+
+@code {
+
+	private string _color = "red";
+	private string _item = "none";
+	private Popover? _popover;
+	private ElementReference _popoverButton;
+
+	private void ChooseColor(string color) => _color = color;
+
+	private void ChooseItem(IMenuItem item) => _item = item.Value;
+
+	private Task ClosePopover(string id) {
+		_popover?.Close();
+		return Task.CompletedTask;
+	}
+
+}

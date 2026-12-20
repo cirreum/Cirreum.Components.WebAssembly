@@ -92,10 +92,17 @@ public partial class MenuItem {
 		if (this.Disabled) {
 			return;
 		}
-		if (this.OnClick.HasDelegate) {
-			await this.OnClick.InvokeAsync(args);
-		}
-		await this.MenuInternal.HandleItemSelectionAsync(this);
+		await this.MenuInternal.RunForApplicationAsync(async () => {
+			try {
+				if (this.OnClick.HasDelegate) {
+					await this.OnClick.InvokeAsync(args);
+				}
+			} catch {
+				await this.MenuInternal.HideAsync(true);
+				throw;
+			}
+			await this.MenuInternal.HandleItemSelectionAsync(this);
+		});
 	}
 
 	private async Task HandleFocusKeyDown(KeyboardEventArgs e) {

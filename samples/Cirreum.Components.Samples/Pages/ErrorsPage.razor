@@ -1,0 +1,21 @@
+@page "/errors"
+
+<PageTitle>Errors</PageTitle>
+<h1>Errors</h1>
+<p>Every handler on this page throws. The <code>ErrorBoundary</code> in the layout should show the message.</p>
+
+<div class="d-flex flex-wrap gap-3 align-items-start">
+	<ContextMenuButton Content="Click or right-click" OnClicked="@Fail" OnItemSelected="@Fail">
+		<MenuItem Label="Item" Value="item" />
+	</ContextMenuButton>
+	<DropdownButton TItemType="string" Text="Choose with the keyboard" SelectedValueChanged="@((string _) => Fail())">
+		<DropdownItemButton Value="@("a")">Item</DropdownItemButton>
+	</DropdownButton>
+	<TextSearch Label="Type here" OnSearchChanged="@Fail" />
+</div>
+
+@code {
+
+	private static void Fail() => throw new InvalidOperationException("a handler of the sample failed");
+
+}

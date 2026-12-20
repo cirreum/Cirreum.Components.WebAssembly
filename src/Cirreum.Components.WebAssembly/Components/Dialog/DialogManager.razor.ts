@@ -117,7 +117,7 @@ export function addDraggable(id: string, options?: DraggabillyOptions): boolean 
 
 	} catch (e: any) {
 		registeredDialogs.delete(id);
-		alert(e.message);
+		console.error(`addDraggable error: ${e.message}`);
 	}
 
 	return false;

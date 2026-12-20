@@ -1,0 +1,44 @@
+@inherits LayoutComponentBase
+
+<nav class="navbar navbar-expand bg-body-tertiary border-bottom px-3 mb-4">
+	<div class="navbar-nav flex-wrap">
+		<NavLink class="nav-link" href="" Match="NavLinkMatch.All">Home</NavLink>
+		<NavLink class="nav-link" href="overlays">Overlays</NavLink>
+		<NavLink class="nav-link" href="tabs">Tabs</NavLink>
+		<NavLink class="nav-link" href="grid">DataGrid</NavLink>
+		<NavLink class="nav-link" href="content">Content</NavLink>
+		<NavLink class="nav-link" href="inputs">Inputs</NavLink>
+		<NavLink class="nav-link" href="errors">Errors</NavLink>
+	</div>
+	<span id="render-mode" class="badge ms-auto @(this.RendererInfo.IsInteractive ? "text-bg-success" : "text-bg-warning")">
+		@this.RendererInfo.Name, @(this.RendererInfo.IsInteractive ? "interactive" : "not interactive")
+	</span>
+</nav>
+
+<main class="container-fluid pb-5">
+	<ErrorBoundary @ref="_boundary">
+		<ChildContent>@this.Body</ChildContent>
+		<ErrorContent Context="error">
+			<div id="caught" class="alert alert-danger">
+				<p>The layout's <code>ErrorBoundary</code> received: @error.Message</p>
+				<button class="btn btn-danger" @onclick="this.Recover">Recover</button>
+			</div>
+		</ErrorContent>
+	</ErrorBoundary>
+</main>
+
+<DialogContainer />
+<MenuContainer />
+<ToastContainer />
+<TooltipContainer />
+<ScrollToTop />
+
+@code {
+
+	private ErrorBoundary? _boundary;
+
+	private void Recover() => _boundary?.Recover();
+
+	protected override void OnParametersSet() => _boundary?.Recover();
+
+}

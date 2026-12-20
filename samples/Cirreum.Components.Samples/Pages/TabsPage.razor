@@ -1,0 +1,36 @@
+@page "/tabs"
+
+<PageTitle>Tabs</PageTitle>
+<h1>Tabs</h1>
+<p>
+	The page hands the grid a new list every time it renders. Open a row, then narrow the window: the row stays open until a
+	tab no longer fits.
+</p>
+
+<div class="mb-3">
+	<label>Overflow
+		<select class="form-select" @bind="_overflow">
+			@foreach (var mode in Enum.GetValues<TabsOverflowMode>()) {
+				<option value="@mode">@mode</option>
+			}
+		</select>
+	</label>
+</div>
+
+<Tabs @key="_overflow" OverflowMode="_overflow">
+	<Tab Name="Grid">
+		<p class="mt-2">This content was drawn <span id="reads">@(++_reads)</span> times.</p>
+		<PeopleGrid Data="@(People.Create(20))" />
+	</Tab>
+	@for (var i = 2; i <= 12; i++) {
+		var number = i;
+		<Tab @key="number" Name="@($"Tab number {number}")">Content of tab @number</Tab>
+	}
+</Tabs>
+
+@code {
+
+	private TabsOverflowMode _overflow = TabsOverflowMode.Scrollable;
+	private int _reads;
+
+}

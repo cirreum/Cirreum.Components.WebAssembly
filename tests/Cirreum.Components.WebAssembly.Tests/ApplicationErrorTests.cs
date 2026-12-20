@@ -65,6 +65,27 @@ public sealed class ApplicationErrorTests : ComponentTestContext {
 		AssertCaught(page);
 	}
 
+	[Theory]
+	[InlineData("shown")]
+	[InlineData("item")]
+	[InlineData("selected")]
+	[InlineData("hide")]
+	[InlineData("hidden")]
+	public async Task From_a_menu_that_is_drawn_outside_the_boundary(string source) {
+		this.JSApp.GetViewportDimensions().Returns(new ElementDimensions { Width = 1000, Height = 1000 });
+		this.JSApp.GetScrollPosition().Returns(new Coordinates());
+		this.JSApp.GetBoundingClientRect(Arg.Any<string>()).Returns(new DomRect());
+		var page = this.Render<FailingMenu>(p => p.Add(m => m.Source, source));
+
+		await page.Find("button").ContextMenuAsync(new MouseEventArgs { PageX = 10, PageY = 10 });
+		if (source != "shown") {
+			await page.WaitForElement("[role=menuitem]").ClickAsync(new MouseEventArgs { Detail = 1 });
+		}
+
+		page.WaitForAssertion(() => page.Find("p.caught").TextContent.Should().Be("from the application"), TimeSpan.FromSeconds(3));
+		page.WaitForAssertion(() => page.FindAll("[role=menu]").Should().BeEmpty());
+	}
+
 	private IRenderedComponent<FailingApplication> RenderPage(string source) =>
 		this.Render<FailingApplication>(p => p.Add(a => a.Source, source));
 

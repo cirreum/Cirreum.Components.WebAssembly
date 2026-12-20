@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/samples/">
+    <File Path="Directory.Build.props" />
+    <Project Path="Cirreum.Components.Samples/Cirreum.Components.Samples.csproj" />
+    <Project Path="Cirreum.Components.Samples.Standalone/Cirreum.Components.Samples.Standalone.csproj" />
+    <Project Path="Cirreum.Components.Samples.WebApp/Cirreum.Components.Samples.WebApp.csproj" />
+    <Project Path="Cirreum.Components.Samples.WebApp.Client/Cirreum.Components.Samples.WebApp.Client.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <File Path="../src/Directory.Build.props" />
+    <Project Path="../src/Cirreum.Components.WebAssembly/Cirreum.Components.WebAssembly.csproj" />
+  </Folder>
+</Solution>

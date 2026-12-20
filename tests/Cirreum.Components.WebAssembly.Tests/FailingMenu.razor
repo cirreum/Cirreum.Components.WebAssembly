@@ -1,0 +1,29 @@
+@* As in an application: the menu is declared in the page, and drawn by a container in the layout. *@
+<ErrorBoundary>
+	<ChildContent>
+		<ContextMenuButton Content="Menu"
+						   OnItemSelected="@(() => this.FailIn("selected"))"
+						   OnMenuShown="@(() => this.FailIn("shown"))"
+						   OnMenuHide="@(() => this.FailIn("hide"))"
+						   OnMenuHidden="@(() => this.FailIn("hidden"))">
+			<MenuItem Label="Item" OnClick="@(() => this.FailIn("item"))" />
+		</ContextMenuButton>
+	</ChildContent>
+	<ErrorContent>
+		<p class="caught">@context.Message</p>
+	</ErrorContent>
+</ErrorBoundary>
+<MenuContainer />
+
+@code {
+
+	[Parameter, EditorRequired]
+	public string Source { get; set; } = "";
+
+	private void FailIn(string source) {
+		if (source == this.Source) {
+			throw new InvalidOperationException("from the application");
+		}
+	}
+
+}

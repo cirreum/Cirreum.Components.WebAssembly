@@ -1,0 +1,20 @@
+<DataGrid TData="Person" Data="@this.Data" ItemKey="p => p.Id" Title="People" InitialPageSize="10"
+		  OnRowClicked="@this.OnRowClicked">
+	<DataGridColumn TData="Person" Field="Name" />
+	<DataGridColumn TData="Person" Field="Age" />
+	<DataGridColumn TData="Person" Field="City" />
+	<DataGridColumn TData="Person" Field="Joined" />
+	<DataGridDetailTemplate TData="Person">
+		<p class="m-2">Details of @context.Name</p>
+	</DataGridDetailTemplate>
+</DataGrid>
+
+@code {
+
+	[Parameter]
+	public IEnumerable<Person>? Data { get; set; }
+
+	[Parameter]
+	public Action<Person>? OnRowClicked { get; set; }
+
+}

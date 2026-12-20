@@ -515,14 +515,21 @@ public partial class Tabs {
 
 	[JSInvokable]
 	public void HandleTabListScrolled(int[] visibleIndices) {
-		this.overflowTabItems.Clear();
-		foreach (var tab in this.tabItems) {
-			var isVisible = visibleIndices.Contains(tab.Index);
-			tab.Visible = isVisible;
-			if (isVisible is false) {
-				this.overflowTabItems.Add(tab);
-			}
+
+		List<Tab> overflow = [.. this.tabItems.Where(t => !visibleIndices.Contains(t.Index))];
+
+		// Every scroll and resize ends here, and most change nothing. A redraw would draw the
+		// application's content in the panels again.
+		if (overflow.SequenceEqual(this.overflowTabItems)
+			&& this.tabItems.All(t => t.Visible != overflow.Contains(t))) {
+			return;
 		}
+
+		foreach (var tab in this.tabItems) {
+			tab.Visible = !overflow.Contains(tab);
+		}
+		this.overflowTabItems.Clear();
+		this.overflowTabItems.AddRange(overflow);
 		this.HasOverflow = this.overflowTabItems.Count > 0;
 		this.Update();
 	}
