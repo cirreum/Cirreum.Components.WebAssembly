@@ -35,6 +35,27 @@ public sealed class CollapseCardTests : ComponentTestContext {
 		AssertCollapsed(card);
 	}
 
+	[Fact]
+	public void A_card_the_user_collapsed_stays_collapsed_when_the_page_redraws() {
+		var page = this.Render<CardOnAPage>();
+		page.Find("[role=presentation]").Click();
+
+		page.Find("button.redraw").Click();
+
+		AssertCollapsed(page.FindComponent<CollapseCard>());
+	}
+
+	[Fact]
+	public void A_later_change_to_IsCollapsed_collapses_and_expands_the_card() {
+		var page = this.Render<CardOnAPage>();
+
+		page.Render(p => p.Add(c => c.IsCollapsed, true));
+		AssertCollapsed(page.FindComponent<CollapseCard>());
+
+		page.Render(p => p.Add(c => c.IsCollapsed, false));
+		AssertExpanded(page.FindComponent<CollapseCard>());
+	}
+
 	private static void AssertCollapsed(IRenderedComponent<CollapseCard> card) {
 		card.FindAll("i.bi-chevron-down").Should().ContainSingle();
 		card.FindComponent<Collapse>().Instance.IsCollapsed.Should().BeTrue();

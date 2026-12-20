@@ -1,0 +1,26 @@
+@* Two items whose IsExpanded comes from the page. *@
+<button class="redraw" @onclick="@(() => this.Redraws++)">Redraw @this.Redraws</button>
+<Accordion ExpandMode="this.ExpandMode">
+	<AccordionItem Header="First" IsExpanded="this.FirstExpanded">First body</AccordionItem>
+	@if (this.ShowSecond) {
+		<AccordionItem Header="Second" IsExpanded="this.SecondExpanded">Second body</AccordionItem>
+	}
+</Accordion>
+
+@code {
+
+	[Parameter]
+	public AccordionExpandMode ExpandMode { get; set; }
+
+	[Parameter]
+	public bool FirstExpanded { get; set; }
+
+	[Parameter]
+	public bool SecondExpanded { get; set; }
+
+	[Parameter]
+	public bool ShowSecond { get; set; } = true;
+
+	private int Redraws;
+
+}

@@ -1,0 +1,20 @@
+@* Three tabs, the middle one only while ShowSecond is true. *@
+<Tabs OnTabChanged="@(t => this.Changed.Add(t.Name))">
+	<Tab Name="First"><p class="first">First content</p></Tab>
+	@if (this.ShowSecond) {
+		<Tab Name="Second" InitiallyActive="this.SecondActive"><p class="second">Second content</p></Tab>
+	}
+	<Tab Name="Third"><p class="third">Third content</p></Tab>
+</Tabs>
+
+@code {
+
+	[Parameter]
+	public bool ShowSecond { get; set; } = true;
+
+	[Parameter]
+	public bool SecondActive { get; set; }
+
+	public List<string> Changed { get; } = [];
+
+}

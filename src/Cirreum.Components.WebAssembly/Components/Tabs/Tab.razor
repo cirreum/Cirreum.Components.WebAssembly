@@ -16,7 +16,7 @@
 				disabled="@Disabled"
 				aria-label="@Name"
 				aria-disabled="@(Disabled ? "true" : false)"
-				aria-selected="@(Active ? "true" : false)"
+				aria-selected="@Active.ToAttributeValue()"
 				@attributes="@Attributes">
 			@if (LabelTemplate is null) {
 				@Name

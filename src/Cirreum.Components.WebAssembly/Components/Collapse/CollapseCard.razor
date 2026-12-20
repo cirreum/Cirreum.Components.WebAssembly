@@ -29,7 +29,7 @@
 	</div>
 	@if (ChildContent is not null) {
 		@if (Collapsable) {
-			<Collapse IsCollapsed="IsCollapsed">
+			<Collapse IsCollapsed="_isCollapsed">
 				<div class="card-body">
 					@ChildContent
 				</div>

@@ -32,6 +32,8 @@ v3 is the package's move to .NET 11.
 6. **Look for tooltips with markup in `Title`,** and move the markup to `TitleTemplate`. A title now shows its tags as text.
 7. **Look for a `Delay` below 100 on a `Tooltip`, and a `Timeout` of zero on a toast.** The tooltip never showed and now shows
    at once. Use `IsEnabled="false"` to turn one off. The toast closed after the default time and now stays.
+8. **Look at inline `Dialog`s that are given `Visible` without `@bind-Visible`.** A change to the value now shows or hides
+   the dialog. It was ignored after the dialog started.
 
 ## What Didn't Change
 

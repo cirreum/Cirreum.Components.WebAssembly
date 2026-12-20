@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
 - References `Cirreum.ExpressionBuilder`, `Cirreum.Storage.Browser` and `Cirreum.Startup` 2.0.0-preview.1.
+- An inline `Dialog` shows and hides when `Visible` changes, and follows a change to `Title`, `TitleIcon`, `Width` and
+  `Size`. Changes to `Visible` were ignored. The same value again, as when the page redraws, leaves the dialog as the user
+  left it.
 
 ### Fixed
 
@@ -72,6 +75,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   component. It went to the application's global error handler.
 - `DropdownButton`, `NavListDropdownButton`, `ContextMenuButton`, `ContextMenuLink` and `Tabs` can render on a server. They
   loaded a script before there was a browser. `Tabs` shows its tabs only once the browser takes over.
+- A `Tab` that the page removes, for example with `@if`, leaves with its panel. It stayed. When it was the selected tab,
+  the tab that takes its place is selected, and `OnTabChanged` is raised.
+- A tab that is not selected has `aria-selected="false"`, so a screen reader can tell. The attribute was missing.
+- An `AccordionItem` opens and closes when `IsExpanded` changes, and closes the others when only one may be open. Changes
+  were ignored. An item that is removed no longer takes part when the others open and close.
+- A `CollapseCard` without `@bind-IsCollapsed` keeps what the user chose when the page redraws. It went back to its
+  parameter.
+- Closing a dialog no longer builds the dialogs above it again, which lost what had been typed in them.
+- Escape closes a window dialog after it has been dragged by its title. Dragging took the focus away from the dialog.
 
 ## [2.5.2] - 2026-12-14
 

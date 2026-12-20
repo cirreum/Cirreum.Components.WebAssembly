@@ -63,6 +63,8 @@ public partial class CollapseCard {
 	/// </summary>
 	[Parameter]
 	public bool IsCollapsed { get; set; }
+	private bool _isCollapsed;
+	private bool _lastIsCollapsed;
 
 	/// <summary>
 	/// Event callback for when the <see cref="IsCollapsed"/> value is changed.
@@ -104,7 +106,7 @@ public partial class CollapseCard {
 	private bool HasFooter => this.FooterContent is not null &&
 		this.ShowFooter;
 	private bool CanShowFooter => this.HasFooter &&
-		(this.Collapsable is false || (this.IsCollapsed is false || this.ShowFooterWhenCollapsed));
+		(this.Collapsable is false || (this._isCollapsed is false || this.ShowFooterWhenCollapsed));
 	private bool HideFooter => this.Collapsable && this.HasFooter && this.CanShowFooter is false;
 	private string CardCss =>
 		CssBuilder.Default("card")
@@ -117,7 +119,7 @@ public partial class CollapseCard {
 			.AddClassIfNotEmpty(this.HeaderTextColor.ToName())
 			.AddClassIfNotEmpty(this.HeaderClass)
 			.AddClass("collapsable", when: this.Collapsable)
-			.AddClass("collapsed", when: this.Collapsable && this.IsCollapsed)
+			.AddClass("collapsed", when: this.Collapsable && this._isCollapsed)
 		.Build();
 	private bool CollapseButtonAtStart =>
 		this.Collapsable && this.CollapseButtonPlacement == CollapseButtonPlacement.Start;
@@ -134,12 +136,24 @@ public partial class CollapseCard {
 	// A leading toggle points at the title and turns down when open; a trailing one points down and turns up.
 	private string CollapseIconCss =>
 		this.CollapseButtonAtStart
-			? this.IsCollapsed ? "bi-chevron-right" : "bi-chevron-down"
-			: this.IsCollapsed ? "bi-chevron-down" : "bi-chevron-up";
+			? this._isCollapsed ? "bi-chevron-right" : "bi-chevron-down"
+			: this._isCollapsed ? "bi-chevron-down" : "bi-chevron-up";
 	private async Task ToggleCollapsed() {
 		if (this.Collapsable) {
-			this.IsCollapsed = !this.IsCollapsed;
-			await this.IsCollapsedChanged.InvokeAsync(this.IsCollapsed);
+			this._isCollapsed = !this._isCollapsed;
+			await this.IsCollapsedChanged.InvokeAsync(this._isCollapsed);
+		}
+	}
+
+	protected override void OnInitialized() {
+		this._isCollapsed = this._lastIsCollapsed = this.IsCollapsed;
+	}
+
+	// A change to the parameter collapses or expands the card. The same value again, as when the page only
+	// redraws, leaves what the user chose.
+	protected override void OnParametersSet() {
+		if (this.IsCollapsed != this._lastIsCollapsed) {
+			this._isCollapsed = this._lastIsCollapsed = this.IsCollapsed;
 		}
 	}
 

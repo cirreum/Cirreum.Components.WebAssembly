@@ -16,6 +16,8 @@ type DraggabillyMoveEventName = "dragMove" | "pointerMove";
 
 declare class Draggabilly {
 
+	element: HTMLElement;
+
 	position: Position;
 
 	constructor(element: Element | string, options?: DraggabillyOptions);
@@ -65,9 +67,10 @@ function resolveElement(element: string | HTMLElement): HTMLElement | null {
 	}
 	return element;
 }
-function handlePointerDownUp(event: Event): void {
-	const dialog = event.currentTarget as HTMLElement;
-	dialog.focus();
+// Dragging takes the focus away. Give it to the dialog, not to the title it was dragged by, which cannot hold it,
+// so that keys such as Escape still reach the dialog.
+function handlePointerDownUp(this: Draggabilly): void {
+	this.element.focus({ preventScroll: true });
 }
 function initializeDialogWidth(dialog: HTMLElement) {
 

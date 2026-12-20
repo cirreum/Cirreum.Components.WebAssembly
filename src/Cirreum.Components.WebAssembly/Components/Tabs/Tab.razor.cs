@@ -117,5 +117,12 @@ public partial class Tab {
 		this.Attributes["aria-controls"] = this.TabPanelId;
 	}
 
+	protected override void Dispose(bool disposing) {
+		if (disposing) {
+			this.Parent?.UnregisterTab(this);
+		}
+		base.Dispose(disposing);
+	}
+
 
 }

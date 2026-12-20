@@ -2,7 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 
-public partial class AccordionItem {
+public partial class AccordionItem : IDisposable {
 
 	private readonly string _elementId = IdGenerator.Next;
 	private readonly string _toggleButtonId = IdGenerator.Next;
@@ -34,6 +34,7 @@ public partial class AccordionItem {
 	[Parameter]
 	public bool IsExpanded { get; set; }
 	private bool _isExpanded;
+	private bool _lastIsExpanded;
 
 	/// <summary>
 	/// Event callback for when the <see cref="IsExpanded"/> value is changed.
@@ -74,8 +75,25 @@ public partial class AccordionItem {
 	}
 
 	protected override void OnInitialized() {
-		this._isExpanded = this.IsExpanded;
+		this._isExpanded = this._lastIsExpanded = this.IsExpanded;
 		this.Parent.RegisterChild(this);
+	}
+
+	// A change to the parameter opens or closes the item. The same value again, as when the page only
+	// redraws, leaves what the user chose.
+	protected override async Task OnParametersSetAsync() {
+		if (this.IsExpanded == this._lastIsExpanded) {
+			return;
+		}
+		this._lastIsExpanded = this.IsExpanded;
+		if (this.IsExpanded && !this._isExpanded && this.Parent.ExpandMode == AccordionExpandMode.Single) {
+			await this.Parent.CollapseAll();
+		}
+		this._isExpanded = this.IsExpanded;
+	}
+
+	void IDisposable.Dispose() {
+		this.Parent.UnregisterChild(this);
 	}
 
 }

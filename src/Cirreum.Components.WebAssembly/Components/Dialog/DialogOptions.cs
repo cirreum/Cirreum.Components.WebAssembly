@@ -65,8 +65,8 @@ public class DialogOptions {
 	/// </summary>
 	/// <remarks>
 	/// If <see cref="Modal"/> is <see langword="true"/>, and this is <see langword="false"/> and <see cref="HideHeader"/>
-	/// or <see cref="HideCloseButton"/> are <see langword="true"/>
-	/// the user will have no way to dismiss the dialog.
+	/// or <see cref="HideCloseButton"/> are <see langword="true"/>, the user can close the dialog only with
+	/// Escape or with the dialog's own content.
 	/// </remarks>
 	public bool? BackgroundCancel { get; set; }
 

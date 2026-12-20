@@ -543,6 +543,37 @@ public partial class Tabs {
 		}
 	}
 
+	internal void UnregisterTab(Tab tab) {
+		// When the whole component goes, its tabs go with it and nothing has to change.
+		if (this.IsDisposing || this.IsDisposed) {
+			return;
+		}
+		var index = this.tabItems.IndexOf(tab);
+		if (index < 0) {
+			return;
+		}
+		this.tabItems.RemoveAt(index);
+		for (var i = 0; i < this.tabItems.Count; i++) {
+			this.tabItems[i].Index = i;
+		}
+		this.overflowTabItems.Remove(tab);
+		this.HasOverflow = this.overflowTabItems.Count > 0;
+
+		if (ReferenceEquals(this._selectedTab, tab)) {
+			this._selectedTab = null;
+			// The tab that takes its place, or else the nearest one before it.
+			var next = this.tabItems.Skip(index).FirstOrDefault(t => !t.Disabled)
+				?? this.tabItems.Take(index).LastOrDefault(t => !t.Disabled);
+			if (next is not null) {
+				_ = this.RunAndReportAsync(() => this.ActivateTabAsync(next));
+			}
+		} else {
+			this._activeTabIndex = this._selectedTab?.Index ?? 0;
+		}
+		this._focusedTabIndex = this._activeTabIndex;
+		this.Update();
+	}
+
 	private RenderFragment? footer;
 	internal void RegisterFooter(TabsFooter tabsFooter) {
 		this.footer = tabsFooter.ChildContent;

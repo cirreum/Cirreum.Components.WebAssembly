@@ -1,0 +1,12 @@
+@* A card without @bind-IsCollapsed on a page that redraws. *@
+<button class="redraw" @onclick="@(() => this.Redraws++)">Redraw @this.Redraws</button>
+<CollapseCard Title="Card" IsCollapsed="this.IsCollapsed">body</CollapseCard>
+
+@code {
+
+	[Parameter]
+	public bool IsCollapsed { get; set; }
+
+	private int Redraws;
+
+}

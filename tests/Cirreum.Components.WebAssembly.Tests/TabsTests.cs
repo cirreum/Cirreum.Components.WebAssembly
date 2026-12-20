@@ -56,6 +56,49 @@ public sealed class TabsTests : ComponentTestContext {
 		page.WaitForAssertion(() => page.FindAll(".overflowed").Should().NotBeEmpty());
 	}
 
+	[Fact]
+	public void A_tab_that_is_not_selected_says_so() {
+		var tabs = this.Render<TwoTabs>();
+
+		tabs.FindAll("[role=tab]").Select(t => t.GetAttribute("aria-selected")).Should().Equal("true", "false");
+	}
+
+	[Fact]
+	public void A_tab_removed_by_the_page_leaves_with_its_content() {
+		var page = this.Render<TabsWithOptional>();
+
+		page.Render(p => p.Add(c => c.ShowSecond, false));
+
+		Names(page).Should().Equal("First", "Third");
+		page.FindAll("[role=tabpanel]").Should().HaveCount(2);
+		page.FindAll("p.second").Should().BeEmpty();
+	}
+
+	[Fact]
+	public void The_tabs_after_a_removed_tab_can_still_be_chosen() {
+		var page = this.Render<TabsWithOptional>();
+		page.Render(p => p.Add(c => c.ShowSecond, false));
+
+		page.FindAll("[role=tab]")[1].Click();
+
+		page.FindComponent<Tabs>().Instance.ActiveTabName.Should().Be("Third");
+		page.FindAll("[role=tab]").Select(t => t.GetAttribute("aria-selected")).Should().Equal("false", "true");
+	}
+
+	[Fact]
+	public void Removing_the_selected_tab_selects_the_one_that_takes_its_place() {
+		var page = this.Render<TabsWithOptional>(p => p.Add(c => c.SecondActive, true));
+
+		page.Render(p => p.Add(c => c.ShowSecond, false));
+
+		page.FindComponent<Tabs>().Instance.ActiveTabName.Should().Be("Third");
+		page.Instance.Changed.Should().Equal("Third");
+		page.Find(".tab-pane.active p.third").Should().NotBeNull();
+	}
+
+	private static IEnumerable<string> Names(IRenderedComponent<TabsWithOptional> page) =>
+		page.FindAll("[role=tab]").Select(t => t.TextContent.Trim());
+
 	private static IEnumerable<bool> Selected(IRenderedComponent<TwoTabs> tabs) =>
 		tabs.FindAll("[role=tab]").Select(t => t.GetAttribute("aria-selected") == "true");
 

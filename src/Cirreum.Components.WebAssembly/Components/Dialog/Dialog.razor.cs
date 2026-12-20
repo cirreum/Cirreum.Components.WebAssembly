@@ -94,15 +94,15 @@ public partial class Dialog : IDisposable {
 	private string AriaIsModal => this.IsModal.ToAttributeValue();
 
 	/// <summary>
-	/// Gets or sets the initial visibility state of the dialog.
+	/// Gets or sets whether the dialog is shown.
 	/// </summary>
 	/// <remarks>
-	/// This parameter is used only for initialization. To control dialog visibility at runtime,
-	/// use <see cref="ShowAsync"/> and <see cref="HideAsync"/> methods.
-	/// Changes to this parameter after initialization will be ignored.
+	/// A change to this parameter shows or hides the dialog; the same value again, as when the page
+	/// redraws, leaves the dialog as the user left it. <see cref="ShowAsync"/> and <see cref="HideAsync"/>
+	/// also show and hide it.
 	/// <para>
-	/// You can use two-way binding (@bind-Visible) to receive notifications when the dialog's
-	/// visibility changes due to internal actions (ShowAsync/HideAsync calls, user interactions, etc.).
+	/// With two-way binding (@bind-Visible) the value also follows the dialog when it is shown or hidden
+	/// from inside, for example when the user closes it.
 	/// </para>
 	/// </remarks>
 	/// <example>
@@ -733,7 +733,44 @@ public partial class Dialog : IDisposable {
 	};
 
 	/// <inheritdoc/>
-	protected override void OnInitialized() => this.Configure();
+	protected override void OnInitialized() {
+		this.Configure();
+		this._lastVisible = this.Visible;
+		this._lastTitle = this.Title;
+		this._lastWidth = this.Width;
+		this._lastSize = this.Size;
+	}
+
+	private bool _lastVisible;
+	private string _lastTitle = "";
+	private string? _lastWidth;
+	private DialogSize? _lastSize;
+
+	// A parameter that changes is applied; the same value again, as when the page redraws, leaves what the
+	// user or the content changed, such as a dialog the user closed or a title set by SetTitle.
+	protected override void OnParametersSet() {
+		if (this.Visible != this._lastVisible) {
+			this._lastVisible = this.Visible;
+			if (this.IsDisplayStatic is false) {
+				this.IsVisible = this.Visible;
+			}
+		}
+		if (this.Title != this._lastTitle) {
+			this._lastTitle = this.Title;
+			this.ApplyTitle();
+		}
+		if (this.Width != this._lastWidth || this.Size != this._lastSize) {
+			this._lastWidth = this.Width;
+			this._lastSize = this.Size;
+			this.customWidth = null;
+			this.customSizing = null;
+			this.ApplyCustomWidth();
+			this.ApplyCustomSizing();
+			this.ResolveContainerClass();
+			this.DialogStyle = "";
+			this.ResolveDialogStyle();
+		}
+	}
 
 	/// <inheritdoc/>
 	protected override void OnAfterRender(bool firstRender) {

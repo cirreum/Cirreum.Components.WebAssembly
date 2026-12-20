@@ -23,6 +23,10 @@ A click on open space still gives the focus back to the button.
 
 **Tooltip titles are text.** Markup in `Title` is shown, not rendered. Use `TitleTemplate` for markup.
 
+**Components follow their parameters.** An inline `Dialog` shows and hides when `Visible` changes, an `AccordionItem`
+opens and closes when `IsExpanded` changes, and a `Tab` removed with `@if` leaves. A `CollapseCard` keeps what the user
+chose while the page redraws.
+
 **A component survives a lost connection.** When a component's script cannot be loaded, the component keeps showing its
 content and logs the error. `DataGrid` follows in a later preview.
 

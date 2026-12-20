@@ -54,6 +54,9 @@ public partial class Accordion {
 	internal void RegisterChild(AccordionItem item) {
 		this._children.Add(item);
 	}
+	internal void UnregisterChild(AccordionItem item) {
+		this._children.Remove(item);
+	}
 
 	internal async Task HandleChildItemChanged(AccordionItem item) {
 		if (this.OnAccordionItemChange.HasDelegate) {
