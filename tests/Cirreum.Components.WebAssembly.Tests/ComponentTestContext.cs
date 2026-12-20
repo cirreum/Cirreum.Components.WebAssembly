@@ -21,14 +21,21 @@ public abstract class ComponentTestContext : BunitContext {
 
 		this.Services.AddCoreComponents();
 		this.Services.AddSingleton(this.JSApp);
-		this.Services.AddSingleton(Substitute.For<IClickDetectorService>());
+		this.Services.AddSingleton(this.ClickDetector);
 		this.Services.AddSingleton(Substitute.For<ISessionStorageService>());
 	}
 
 	/// <summary>The application-wide interop.</summary>
 	protected IJSAppModule JSApp { get; } = Substitute.For<IJSAppModule>();
 
+	/// <summary>Reports clicks inside and outside an element.</summary>
+	protected IClickDetectorService ClickDetector { get; } = Substitute.For<IClickDetectorService>();
+
 	/// <summary>The script module that every component receives from its import.</summary>
 	protected IJSInProcessObjectReference Module { get; } = Substitute.For<IJSInProcessObjectReference>();
+
+	/// <summary>The names of the script functions that components called, in order.</summary>
+	protected IEnumerable<string?> ModuleCalls =>
+		this.Module.ReceivedCalls().Select(c => c.GetArguments().FirstOrDefault() as string);
 
 }

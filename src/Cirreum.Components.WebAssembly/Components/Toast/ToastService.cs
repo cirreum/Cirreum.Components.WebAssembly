@@ -12,30 +12,6 @@ internal class ToastService : IToastService {
 		}
 	}
 
-	public void ShowPrimary(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Primary, message, title, subtitle);
-
-	public void ShowSecondary(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Secondary, message, title, subtitle);
-
-	public void ShowDanger(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Danger, message, title, subtitle);
-
-	public void ShowWarning(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Warning, message, title, subtitle);
-
-	public void ShowInfo(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Info, message, title, subtitle);
-
-	public void ShowSuccess(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Success, message, title, subtitle);
-
-	public void ShowDark(string message, string title, string? subtitle = null)
-		=> this.ShowToast(ToastStyleType.Dark, message, title, subtitle);
-
-	public void ShowLight(string message, string title, string? subtitle = null)
-			=> this.ShowToast(ToastStyleType.Light, message, title, subtitle);
-
 
 	public void ShowPrimary(string message, string title, string? subtitle = null, Action<ToastOptions>? settings = null)
 		=> this.ShowToast(ToastStyleType.Primary, message, title, subtitle, settings);

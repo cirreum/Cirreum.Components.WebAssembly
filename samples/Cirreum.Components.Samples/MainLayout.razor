@@ -13,6 +13,7 @@
 	<span id="render-mode" class="badge ms-auto @(this.RendererInfo.IsInteractive ? "text-bg-success" : "text-bg-warning")">
 		@this.RendererInfo.Name, @(this.RendererInfo.IsInteractive ? "interactive" : "not interactive")
 	</span>
+	<ThemeSwitch />
 </nav>
 
 <main class="container-fluid pb-5">

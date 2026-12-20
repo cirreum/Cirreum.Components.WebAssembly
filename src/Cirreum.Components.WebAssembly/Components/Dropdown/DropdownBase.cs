@@ -229,7 +229,19 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		}
 
 		if (this.OnDropdownShow.HasDelegate) {
-			await this.OnDropdownShow.InvokeAsync();
+			// A click while the handler is running must not open it twice.
+			if (this.isOpening) {
+				return;
+			}
+			this.isOpening = true;
+			try {
+				await this.OnDropdownShow.InvokeAsync();
+			} finally {
+				this.isOpening = false;
+			}
+			if (this.IsDisposing || this.IsDisposed) {
+				return;
+			}
 		}
 
 		this.module?.InvokeVoid("CaptureFocusedElement", this.ElementId);
@@ -241,7 +253,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		}
 
 		this.RunAfterRender(async () => {
-			this.ClickDetectorService.Register(this.ElementId, (id) => this.RunAndReportAsync(this.HideAsync));
+			this.ClickDetectorService.Register(this.ElementId, (id) => this.RunAndReportAsync(() => this.HideAsync(restoreFocus: !this.JSApp.AnyElementHasFocus())));
 			if (this.OnDropdownShown.HasDelegate) {
 				await this.OnDropdownShown.InvokeAsync();
 			}
@@ -252,7 +264,10 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	}
 
 	/// <inheritdoc/>
-	public async Task HideAsync() {
+	public Task HideAsync() => this.HideAsync(restoreFocus: true);
+
+	// The focus stays where it is when the user closed the menu by going on to something else.
+	private async Task HideAsync(bool restoreFocus) {
 
 		this.ClickDetectorService.Unregister(this.ElementId);
 
@@ -267,7 +282,9 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		}
 
 		this.RunAfterRender(async () => {
-			this.module?.InvokeVoid("RestoreFocusedElement", this.ElementId);
+			if (restoreFocus) {
+				this.module?.InvokeVoid("RestoreFocusedElement", this.ElementId);
+			}
 			if (this.OnDropdownHidden.HasDelegate) {
 				await this.OnDropdownHidden.InvokeAsync();
 			}
@@ -415,6 +432,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		.NullIfEmpty();
 
 	private bool isConnected;
+	private bool isOpening;
 	protected string SplitButtonCssClass => CssBuilder
 		.Default(this.buttonCss)
 			.AddClass(this.ButtonSize.ToName(), when: this.ButtonSize != ButtonSize.Default)
@@ -609,6 +627,9 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 	}
 
 	protected override void Dispose(bool disposing) {
+		if (this.IsShowing) {
+			this.ClickDetectorService.Unregister(this.ElementId);
+		}
 		this.DestroyPopper();
 		this.module?.InvokeVoid("Disconnect", this.ElementId);
 		this.dotnetRef?.Dispose();
@@ -739,7 +760,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 		if (this.IsShowing) {
 			if (this.DropdownId == id) {
 				if (direction is false) {
-					await this.HideAsync();
+					await this.HideAsync(restoreFocus: false);
 					return;
 				}
 				return;
@@ -747,7 +768,7 @@ public abstract class DropdownBase<TItemType> : BaseAfterRenderComponent, IDropd
 			var focusedItem = this.InternalItems.FirstOrDefault(i => i.Id == id);
 			var lastItem = this.GetItemsInMenuOrder().LastOrDefault();
 			if (direction && focusedItem is not null && lastItem is not null && focusedItem.Id == lastItem.Id) {
-				await this.HideAsync();
+				await this.HideAsync(restoreFocus: false);
 			}
 		}
 	});

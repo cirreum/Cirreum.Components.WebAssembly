@@ -34,7 +34,7 @@ public partial class Popover : IDisposable {
 	private void SetIsOpen(bool value) {
 		this.IsOpen = value;
 		if (this.OnOpenChanged is not null) {
-			this.OnOpenChanged(value);
+			_ = this.RunAndReportAsync(() => this.OnOpenChanged(value));
 		}
 	}
 
@@ -192,7 +192,11 @@ public partial class Popover : IDisposable {
 	}
 
 	protected override void Dispose(bool disposing) {
+		if (this.IsOpen && this.OnOutsideClicked is not null) {
+			this.ClickDetector.Unregister(this.ElementId);
+		}
 		this.DisconnectPopperJs();
+		base.Dispose(disposing);
 	}
 
 }

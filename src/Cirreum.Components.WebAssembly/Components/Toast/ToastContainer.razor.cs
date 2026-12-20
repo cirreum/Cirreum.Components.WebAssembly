@@ -53,7 +53,7 @@ public partial class ToastContainer : IDisposable {
 	[Parameter] public ToastStyleType ToastType { get; set; } = ToastStyleType.Default;
 
 	/// <summary>
-	/// How long the toast remains visible without user interaction.
+	/// How long the toast remains visible without user interaction. Zero keeps it until the user closes it.
 	/// </summary>
 	[Parameter] public TimeoutDuration Timeout { get; set; } = TimeoutDuration.Default;
 
@@ -121,7 +121,7 @@ public partial class ToastContainer : IDisposable {
 			toastInstanceOptions.ShowCopyToClipboard ?? this.ShowCopyToClipboard,
 			toastInstanceOptions.DisableTimeout ?? this.DisableTimeout,
 			toastInstanceOptions.PauseProgressOnHover ?? this.PauseProgressOnHover,
-			toastInstanceOptions.Timeout == 0 ? this.Timeout : toastInstanceOptions.Timeout,
+			toastInstanceOptions.Timeout,
 			toastInstanceOptions.StyleType,
 			toastInstanceOptions.OnClick,
 			toastInstanceOptions.OnClosed,

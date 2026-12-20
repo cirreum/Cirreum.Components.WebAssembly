@@ -3,6 +3,7 @@
 
 @inject IMenuService MenuService
 @inject IClickDetectorService ClickDetector
+@inject IJSAppModule JSApp
 
 @if (CurrentMenu is not null) {
 	@CurrentMenu.MenuTemplate
@@ -12,9 +13,11 @@
 
 	private volatile IMenuInternal? CurrentMenu;
 
-	private async Task ClickedOutsideAsync(string targetId) {
-		if (CurrentMenu is not null) {
-			await CurrentMenu.HideAsync(true);
+	private async Task ClickedOutsideAsync(IMenuInternal menu) {
+		// A notice for a menu that another has replaced comes too late.
+		if (ReferenceEquals(CurrentMenu, menu)) {
+			// When the user has gone on to something else, the focus stays there.
+			await menu.HideAsync(true, restoreFocus: !JSApp.AnyElementHasFocus());
 		}
 	}
 
@@ -29,7 +32,7 @@
 			var oldMenu = CurrentMenu;
 			CurrentMenu = null;
 			ClickDetector.Unregister(oldMenu.MenuId);
-			_ = RunAndReportAsync(() => oldMenu.HideAsync(false));
+			_ = RunAndReportAsync(() => oldMenu.HideAsync(false, restoreFocus: false));
 		}
 
 		//
@@ -40,10 +43,10 @@
 	private void OpenNewMenu(IMenuInternal newMenu, string? triggerElementId) {
 		CurrentMenu = newMenu;
 		RunAfterRender(async () => {
-			if (CurrentMenu is not null) {
+			if (CurrentMenu is { } menu) {
 				ClickDetector.Register(
-					CurrentMenu.MenuId,
-					(id) => RunAndReportAsync(() => ClickedOutsideAsync(id)),
+					menu.MenuId,
+					(id) => RunAndReportAsync(() => ClickedOutsideAsync(menu)),
 					ignoreOutside: triggerElementId.HasValue() ? new string[] { triggerElementId } : []);
 				await CurrentMenu.OnOpenedAsync();
 			}

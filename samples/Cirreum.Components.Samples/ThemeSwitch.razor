@@ -1,0 +1,40 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@* Switches the page between Bootstrap's light and dark themes, and the browser remembers the choice. *@
+<button type="button"
+		id="theme-switch"
+		class="btn btn-sm btn-outline-secondary ms-2"
+		disabled="@(!this.RendererInfo.IsInteractive)"
+		title="@($"Switch to {(_mode == "dark" ? "light" : "dark")} mode")"
+		@onclick="this.SwitchAsync">
+	<i class="bi @(_mode == "dark" ? "bi-sun" : "bi-moon")"></i>
+	@(_mode == "dark" ? "Light" : "Dark")
+</button>
+
+@code {
+
+	private const string Key = "samples-theme";
+	private string _mode = "light";
+
+	protected override async Task OnAfterRenderAsync(bool firstRender) {
+		if (firstRender && this.RendererInfo.IsInteractive) {
+			var stored = await this.JS.InvokeAsync<string?>("localStorage.getItem", Key);
+			if (stored is "dark") {
+				_mode = stored;
+				await this.ApplyAsync();
+				this.StateHasChanged();
+			}
+		}
+	}
+
+	private async Task SwitchAsync() {
+		_mode = _mode == "dark" ? "light" : "dark";
+		await this.JS.InvokeVoidAsync("localStorage.setItem", Key, _mode);
+		await this.ApplyAsync();
+	}
+
+	private ValueTask ApplyAsync() =>
+		this.JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-bs-theme", _mode);
+
+}

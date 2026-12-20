@@ -77,6 +77,10 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 
 	protected async Task ClickHandler(MouseEventArgs args) {
 
+		if (this.IsDisabled) {
+			return;
+		}
+
 		if (args.Detail == 2) {
 			if (this.OnDoubleClicked.HasDelegate) {
 				await this.OnDoubleClicked.InvokeAsync(args);
@@ -85,7 +89,8 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 		}
 
 		try {
-			if (args.Detail == 1 && this.OnClicked.HasDelegate) {
+			// The browser raises a click with a detail of 0 for the keyboard.
+			if (args.Detail is 0 or 1 && this.OnClicked.HasDelegate) {
 				await this.OnClicked.InvokeAsync(args);
 			}
 		} finally {
@@ -97,7 +102,7 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 	}
 	protected async Task ToggleMenuAsync(MouseEventArgs e) {
 
-		if (this.MenuRef is null) {
+		if (this.MenuRef is null || this.IsDisabled) {
 			return;
 		}
 
@@ -175,10 +180,6 @@ public abstract class ContextMenuBase : BaseAfterRenderComponent {
 		if (this.IsMenuShowing) {
 			await this.MenuRef!.CloseAsync();
 		}
-	});
-	[JSInvokable]
-	public Task HandleEnterOrSpace() => this.RunAndReportAsync(async () => {
-		await this.ClickHandler(new MouseEventArgs() { Detail = 1 });
 	});
 
 }

@@ -7,6 +7,7 @@ public partial class Menu {
 	private readonly string MenuElementId = IdGenerator.Next;
 	private readonly List<MenuItem> MenuItems = [];
 	private int currentFocusIndex = -1;
+	private bool restoreFocus = true;
 	private string AriaIsShowing => this.IsShowing.ToAttributeValue();
 	private string CustomStyle { get; set; } = "left:0;top:0;";
 	private string trigger = "";
@@ -239,9 +240,9 @@ public partial class Menu {
 		}
 	}
 	Task IMenuInternal.RunForApplicationAsync(Func<Task> work) => this.RunAndReportAsync(work);
-	async Task IMenuInternal.HideAsync(bool notifyContainer) {
+	async Task IMenuInternal.HideAsync(bool notifyContainer, bool restoreFocus) {
 		if (this.IsShowing) {
-			await this.CloseMenuAsync(notifyContainer);
+			await this.CloseMenuAsync(notifyContainer, restoreFocus);
 		}
 	}
 	async Task IMenuInternal.OnOpenedAsync() {
@@ -257,7 +258,7 @@ public partial class Menu {
 		if (this.OnMenuHidden.HasDelegate) {
 			await this.RunAndReportAsync(() => this.OnMenuHidden.InvokeAsync());
 		}
-		if (this.Trigger.HasValue()) {
+		if (this.restoreFocus && this.Trigger.HasValue()) {
 			this.JSApp.FocusElement(this.Trigger, true);
 		}
 	}
@@ -272,11 +273,13 @@ public partial class Menu {
 		}
 		await this.ShowAsync(e.PageY, e.PageX);
 	}
-	private async Task CloseMenuAsync(bool notifyContainer = true) {
+	private async Task CloseMenuAsync(bool notifyContainer = true, bool restoreFocus = true) {
 
 		if (this.IsShowing is false) {
 			return;
 		}
+
+		this.restoreFocus = restoreFocus;
 
 		if (this.OnMenuHide.HasDelegate) {
 			await this.RunAndReportAsync(() => this.OnMenuHide.InvokeAsync());
@@ -340,37 +343,23 @@ public partial class Menu {
 		}
 
 		if (hasChanged && this.mouseButtonHandler is not null) {
-#if DEBUG
-			Console.WriteLine($"Menu::OnParametersSet[hasChanged= {hasChanged}]");
-#endif
 			this.mouseButtonHandler.Dispose();
 			this.mouseButtonHandler = null;
 		}
 
 		if (hasChanged && this.TriggerButton != MouseButton.None && this.Trigger.HasValue()) {
-#if DEBUG
-			Console.WriteLine($"Menu::OnParametersSet::RunAfterRender()");
-#endif
-
 			this.RunAfterRender(() => {
 				this.mouseButtonHandler = this.Trigger.AddMouseButtonListener(
 					this.JSApp,
 					(e) => _ = this.RunAndReportAsync(() => this.ToggleMenu(e)),
 					800,
 					this.TriggerButton);
-#if DEBUG
-				Console.WriteLine($"Menu::OnParametersSet::Trigger.AddMouseButtonListener()");
-#endif
-
 			});
 		}
 
 	}
 
 	protected override void Dispose(bool disposing) {
-#if DEBUG
-		Console.WriteLine($"Menu::Dispose => Trigger[{this.trigger}]");
-#endif
 		this.mouseButtonHandler?.Dispose();
 		if (this.IsShowing) {
 			// The container draws the menu, so it would stay on the screen without its page.

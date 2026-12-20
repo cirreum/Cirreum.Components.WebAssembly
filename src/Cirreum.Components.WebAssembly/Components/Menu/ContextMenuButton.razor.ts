@@ -1,13 +1,11 @@
 const ESCAPE_KEY = 'Escape'
 const ARROW_UP_KEY = 'ArrowUp'
 const ARROW_DOWN_KEY = 'ArrowDown'
-const ENTER_KEY = 'Enter'
 const SPACE_KEY = ' '
 
 const HANDLE_ARROW_UP = "HandleArrowUpKey";
 const HANDLE_ARROW_DOWN = "HandleArrowDownKey";
 const HANDLE_ESCAPE = "HandleEscapeKey";
-const HANDLE_ENTER = "HandleEnterOrSpace";
 
 class KeyHandler {
 
@@ -46,12 +44,10 @@ class KeyHandler {
 		const isEscapeEvent = event.key === ESCAPE_KEY
 		const isArrowUpEvent = event.key === ARROW_UP_KEY;
 		const isArrowDownEvent = event.key === ARROW_DOWN_KEY;
-		const isEnterOrSpace =
-			event.key === ENTER_KEY ||
-			event.key === SPACE_KEY;
+		// The browser turns Enter and Space into a click on a button, and Enter on a link, which it then follows.
+		const isSpaceOnLink = event.key === SPACE_KEY && this._toggleButton instanceof HTMLAnchorElement;
 
-		// If not an SPACE | ENTER | UP | DOWN | ESCAPE key => not a context menu trigger command
-		if (!(isArrowUpEvent || isArrowDownEvent || isEscapeEvent || isEnterOrSpace)) {
+		if (!(isArrowUpEvent || isArrowDownEvent || isEscapeEvent || isSpaceOnLink)) {
 			return
 		}
 
@@ -65,8 +61,8 @@ class KeyHandler {
 			this._dotnetRef.invokeMethodAsync(HANDLE_ARROW_UP);
 			return
 		}
-		if (isEnterOrSpace) {
-			this._dotnetRef.invokeMethodAsync(HANDLE_ENTER);
+		if (isSpaceOnLink) {
+			this._toggleButton.click();
 			return
 		}
 

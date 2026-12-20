@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to an `ErrorBoundary` around the container.
 - `DropdownBase.HandleSplitButtonClicked` returns a `Task`.
 - The key handlers of `DropdownBase` and `ContextMenuBase`, which the scripts call, return a `Task`.
+- `Tooltip.Title` is shown as text. It was rendered as HTML, so a title made from user data could put markup in the page.
+  `TitleTemplate` carries markup. The same goes for the `Tooltip` parameter of `DropdownButton` and the nav list components.
+- `IToastService` has one method for each color instead of two. The calls stay the same.
+- `ContextMenuBase.HandleEnterOrSpace` is gone. The browser turns these keys into a click.
 - `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
 
 ### Added
@@ -42,6 +46,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Space, and jumping to an item by its first letter, work in a menu.
 - `TreeView`'s `OnNodeCollapsed` is raised for every node that the user collapses. It was raised only while another node was
   selected. The arrow keys raise `OnNodeExpanded` and `OnNodeCollapsed` too.
+- Clicking another field while a dropdown or menu is open leaves the focus in that field, and Tab goes on to the next control.
+  The focus went back to the button. It still does after a click on open space.
+- Opening a context menu while another is open no longer mixes the two. An item kept the `OnClick` and `Value` of the first
+  menu's item where its own were not set.
+- A second click while an asynchronous `OnDropdownShow` is running no longer throws.
+- A `Dropdown` or `Popover` that is removed while open stops listening for clicks.
+- Errors from an `async` `Popover.OnOpenChanged` reach the `ErrorBoundary`. They were lost.
+- `ContextMenuLink` can be followed with the keyboard, and `IsDisabled` disables it and shows it as disabled.
+- A right-click elsewhere closes an open dropdown, menu or popover, as a left click does.
+- A `Tooltip` with a `Delay` below 100 shows at once, as documented. It never showed.
+- Hovering a `Tooltip` without a `TooltipContainer` in the layout logs a warning. It threw.
+- A toast with a `Timeout` of zero stays until the user closes it, as documented. It closed after the default time.
+- `IToastService.ShowSuccess("message", "title")` compiles, and so do the other colors. Two overloads matched equally.
+- `ToggleElementClass` without `force` adds the class when it is missing. It only ever removed it.
+- A mouse button listener no longer blocks the id of an element that has gone away.
 - A dialog that is closed again while it fades out no longer counts as two closed dialogs.
 - Errors from a menu's handlers, such as `OnItemSelected` and a `MenuItem`'s `OnClick`, reach the `ErrorBoundary` around the
   menu. The items are drawn by the `MenuContainer` in the layout, so the errors missed it.

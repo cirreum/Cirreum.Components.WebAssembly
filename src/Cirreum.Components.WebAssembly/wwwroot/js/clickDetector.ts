@@ -11,7 +11,7 @@ interface RegisteredElement {
 
 type ClickDetector = {
 	registerElement: (element: HTMLElement, outsideCallback: (id: string) => void, insideCallback: (id: string) => void, ignoreOutside: string[]) => void;
-	unregisterElement: (element: HTMLElement) => void;
+	unregisterElement: (idOrElement: string | HTMLElement) => void;
 };
 
 const clickDetector: ClickDetector = (() => {
@@ -33,15 +33,18 @@ const clickDetector: ClickDetector = (() => {
 		registeredElements.add({ element, outsideCallback, insideCallback, ignoreOutside });
 	};
 
-	const unregisterElement = (element: HTMLElement) => {
+	// By id, because the element may be gone from the page already.
+	const unregisterElement = (idOrElement: string | HTMLElement) => {
 		registeredElements.forEach((item) => {
-			if (item.element === element) {
+			if (item.element === idOrElement || item.element.id === idOrElement) {
 				registeredElements.delete(item);
 			}
 		});
 	};
 
+	// A right-click is a click too: it closes a menu as a left click does.
 	document.addEventListener('click', handleAnyClick, { passive: true });
+	document.addEventListener('contextmenu', handleAnyClick, { passive: true });
 
 	return {
 		registerElement,
@@ -74,8 +77,5 @@ export function registerElement(idOrElement: string | HTMLElement, dotnetRef: an
 	console.warn(`unabled to resolve HTMLElement with Id [${idOrElement}]`);
 }
 export function unregisterElement(idOrElement: string | HTMLElement) {
-	var resolvedElement = resolveElementById(idOrElement);
-	if (resolvedElement) {
-		clickDetector.unregisterElement(resolvedElement);
-	}
+	clickDetector.unregisterElement(idOrElement);
 }

@@ -11,6 +11,9 @@ v3 is the package's move to .NET 11.
 | `net10.0` | `net11.0`. A `net10.0` application stays on 2.x. |
 | `async void` key handlers on `DropdownBase` and `ContextMenuBase` | The same methods, returning `Task`. Only the scripts call them. |
 | `void HandleSplitButtonClicked()` on `DropdownBase` | The same method, returning `Task` |
+| Markup in `Tooltip.Title` | `TitleTemplate` |
+| `ContextMenuBase.HandleEnterOrSpace` | Nothing. The browser raises a click. |
+| Two overloads for each color on `IToastService` | One, with an optional `configure`. Only your own implementation or a method group has to change. |
 | `ToastContainer(ILogger, IToastService, NavigationManager)` | `ToastContainer(IToastService, NavigationManager)` |
 | `ClickDetectorService(IJSRuntime)` | `ClickDetectorService(IJSRuntime, ILogger<ClickDetectorService>)` |
 
@@ -26,6 +29,9 @@ v3 is the package's move to .NET 11.
    now closes by itself. A boundary around the container would still remove the container and everything in it.
 5. **Check `result.Failed`** where a caller should react to a dialog that broke. Code that checks `Cancelled` or `Confirmed`
    keeps working: a failed dialog counts as cancelled.
+6. **Look for tooltips with markup in `Title`,** and move the markup to `TitleTemplate`. A title now shows its tags as text.
+7. **Look for a `Delay` below 100 on a `Tooltip`, and a `Timeout` of zero on a toast.** The tooltip never showed and now shows
+   at once. Use `IsEnabled="false"` to turn one off. The toast closed after the default time and now stays.
 
 ## What Didn't Change
 

@@ -1,6 +1,7 @@
 @namespace Cirreum.Components
 @inherits BaseAfterRenderComponent
 @inject IJSAppModule JS
+@inject Microsoft.Extensions.Logging.ILogger<Tooltip> Logger
 
 <span class="@ContainerClass"
 	  style="@ContainerStyle"
@@ -41,7 +42,7 @@
 				@TitleTemplate
 			} else {
 				<div class="tooltip-inner">
-					@((MarkupString)Title)
+					@Title
 				</div>
 			}
 		</div>

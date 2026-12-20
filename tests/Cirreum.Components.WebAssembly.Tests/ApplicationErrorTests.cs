@@ -19,10 +19,11 @@ public sealed class ApplicationErrorTests : ComponentTestContext {
 	}
 
 	[Fact]
-	public async Task From_a_key_on_a_context_menu_button() {
+	public void From_a_key_on_a_context_menu_button() {
 		var page = this.RenderPage("menu");
 
-		await page.FindComponent<ContextMenuButton>().Instance.HandleEnterOrSpace();
+		// What the browser makes of Enter and Space.
+		page.Find("button").Click(new MouseEventArgs { Detail = 0 });
 
 		AssertCaught(page);
 	}

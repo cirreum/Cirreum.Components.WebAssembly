@@ -19,16 +19,27 @@
 		<MenuDivider />
 		<MenuItem Label="Disabled" Disabled="true" />
 	</ContextMenuButton>
-	<span id="chosen">Menu item: @_item</span>
+	<ContextMenuButton Content="Another menu" OnItemSelected="this.ChooseItem">
+		<MenuItem Label="Only a label" />
+	</ContextMenuButton>
+	<ContextMenuLink Content="A link" Href="content" Target="" OnItemSelected="this.ChooseItem" OnClicked="() => _clicks++">
+		<MenuItem Label="Open" Value="open" />
+	</ContextMenuLink>
+	<ContextMenuLink Content="A disabled link" Href="content" Target="" IsDisabled="true" OnClicked="() => _clicks++">
+		<MenuItem Label="Open" Value="open" />
+	</ContextMenuLink>
+	<input id="other" class="form-control w-auto" placeholder="Another field" />
+	<span id="chosen">Menu item: @_item, link clicks: @_clicks</span>
 </div>
 
 <h2 class="h4">Tooltip and popover</h2>
 <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
 	<Tooltip Title="A plain title"><button class="btn btn-secondary">Hover me</button></Tooltip>
 	<Tooltip>
-		<TitleTemplate>A <strong>template</strong></TitleTemplate>
+		<TitleTemplate><div class="tooltip-inner">A <strong>template</strong></div></TitleTemplate>
 		<ChildContent><button class="btn btn-secondary">Hover me too</button></ChildContent>
 	</Tooltip>
+	<Tooltip Title="<b>Text</b>, not markup" Delay="0"><button class="btn btn-secondary">Hover without a delay</button></Tooltip>
 	<button @ref="_popoverButton" class="btn btn-secondary" @onclick="() => _popover?.Open()">Popover</button>
 	<Popover @ref="_popover" TriggerElement="_popoverButton" OnOutsideClicked="this.ClosePopover">
 		<PopoverHeader>Header</PopoverHeader>
@@ -42,12 +53,14 @@
 	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowWindow<DialogBody>("Drag me by the title"))">Window</button>
 	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowAlert("An alert"))">Alert</button>
 	<button class="btn btn-primary" @onclick="@(() => this.Toasts.ShowSuccess("A toast", "Saved", "just now"))">Toast</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Toasts.ShowInfo("Until you close it", "Stays", configure: o => o.Timeout = TimeoutDuration.FromSeconds(0)))">Toast that stays</button>
 </div>
 
 @code {
 
 	private string _color = "red";
 	private string _item = "none";
+	private int _clicks;
 	private Popover? _popover;
 	private ElementReference _popoverButton;
 

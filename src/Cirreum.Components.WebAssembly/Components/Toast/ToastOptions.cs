@@ -2,6 +2,10 @@
 
 using System;
 
+/// <summary>
+/// The settings of one toast. Each starts with the <see cref="ToastContainer"/>'s setting of the same name, so a toast
+/// changes only what it sets.
+/// </summary>
 public class ToastOptions {
 
 	/// <summary>
@@ -38,7 +42,7 @@ public class ToastOptions {
 	public string? AdditionalClasses { get; set; }
 
 	/// <summary>
-	/// The main style type of Toast (Danger, Success etc.)
+	/// The main style type of Toast (Danger, Success etc.). Default: the <see cref="ToastContainer"/>'s <c>ToastType</c>.
 	/// </summary>
 	public ToastStyleType StyleType { get; set; }
 	internal string TitleStyle {
@@ -98,6 +102,7 @@ public class ToastOptions {
 	/// Setting this property will override the global toast position property and
 	/// allows you to set a specific position for this toast notification. The position
 	/// can be set to one of the predefined values in the <see cref="ToastPosition"/> enumeration.
+	/// Default: the <see cref="ToastContainer"/>'s setting.
 	/// </summary>
 	public ToastPosition Position { get; set; }
 	internal string PositionClass => this.Position.ToName();
@@ -107,11 +112,10 @@ public class ToastOptions {
 	/// </summary>
 	/// <remarks>
 	/// <para>
-	/// Default: <see cref="TimeoutDuration.Default"/> (5s)
+	/// Default: the <see cref="ToastContainer"/>'s setting, which is <see cref="TimeoutDuration.Default"/> (5s) unless changed.
 	/// </para>
 	/// <para>
-	/// If the value is zero (0), a close button will be shown to allow
-	/// the user to dismiss the notification manually.
+	/// Zero keeps the toast until the user closes it, and a close button is shown.
 	/// </para>
 	/// </remarks>
 	public TimeoutDuration Timeout { get; set; } = TimeoutDuration.Default;
@@ -120,38 +124,27 @@ public class ToastOptions {
 	/// Set to <see langword="true"/> to prevent the toast
 	/// notification from automatically closing, ignoring the <see cref="Timeout"/> property and
 	/// showing a close button to allow the user to dismiss the notification manually.
+	/// Default: the <see cref="ToastContainer"/>'s setting.
 	/// </summary>
 	public bool? DisableTimeout { get; set; }
 
 	/// <summary>
-	/// Allows the user to dismiss the toast
+	/// Allows the user to dismiss the toast. Default: the <see cref="ToastContainer"/>'s setting.
 	/// </summary>
 	/// <remarks>
-	/// <para>
-	/// Default: <see langword="true"/>
-	/// </para>
+	/// A toast that does not time out always has a close button.
 	/// </remarks>
 	public bool? ShowCloseButton { get; set; } = true;
 
 	/// <summary>
-	/// Allows the user to copy the message contents to the Clipboard
+	/// Allows the user to copy the message contents to the Clipboard. Default: the <see cref="ToastContainer"/>'s setting.
 	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: <see langword="true"/>
-	/// </para>
-	/// </remarks>
 	public bool? ShowCopyToClipboard { get; set; } = true;
 
 	/// <summary>
 	/// Provide visual feedback of the remaining time the toast notification will be visible based
-	/// on the <see cref="Timeout"/> property. 
+	/// on the <see cref="Timeout"/> property. Default: the <see cref="ToastContainer"/>'s setting.
 	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: <see langword="true"/>
-	/// </para>
-	/// </remarks>
 	public bool? ShowProgressBar { get; set; } = true;
 
 	/// <summary>
@@ -162,7 +155,8 @@ public class ToastOptions {
 	/// <summary>
 	/// When the <see cref="PauseProgressOnHover"/> property is enabled, the timeout period
 	/// for the toast notification will be paused when the user hovers the mouse over the toast.
-	/// </summary>    
+	/// Default: the <see cref="ToastContainer"/>'s setting.
+	/// </summary>
 	public bool? PauseProgressOnHover { get; set; } = true;
 
 	/// <summary>

@@ -850,7 +850,7 @@ export function toggleElementClass(
 	force?: boolean
 ): boolean {
 	const el = resolveElement(element);
-	return el?.classList.toggle(token, force) ?? false;
+	return el?.classList.toggle(token, force ?? undefined) ?? false;
 }
 
 /**
@@ -1156,6 +1156,10 @@ class MouseButtonListener {
 		this.attachListeners();
 	}
 
+	isFor(element: HTMLElement): boolean {
+		return this.element === element;
+	}
+
 	private getEventInfo(button: number, e: MouseEvent | Touch, type: MouseButtonEventType): MouseButtonEventInfo {
 		return {
 			pageX: e.pageX,
@@ -1275,10 +1279,13 @@ export function addMouseButtonListener(
 		return;
 	}
 
-	if (registeredMouseButtonListeners.has(element.id)) {
+	const registered = registeredMouseButtonListeners.get(element.id);
+	if (registered?.isFor(element)) {
 		console.warn(`addMouseButtonListener: Element "${element.id}" already registered`);
 		return;
 	}
+	// The element it was for is gone, and another now has its id.
+	registered?.detachListeners();
 
 	const listener = new MouseButtonListener(element, dotnetHelper, delay, triggerButton);
 	registeredMouseButtonListeners.set(element.id, listener);
@@ -1288,16 +1295,15 @@ export function addMouseButtonListener(
  * Removes a mouse button listener from an element.
  */
 export function removeMouseButtonListener(selectorOrElement: string | HTMLElement): void {
-	const element = resolveElement(selectorOrElement);
-	if (!element) {
-		console.warn("removeMouseButtonListener: Element not found");
-		return;
-	}
+	// The element may be gone from the page already, and then only its id is known.
+	const id = typeof selectorOrElement === "string"
+		? resolveElement(selectorOrElement)?.id ?? selectorOrElement.replace(/^#/, "")
+		: selectorOrElement?.id;
 
-	const listener = registeredMouseButtonListeners.get(element.id);
+	const listener = registeredMouseButtonListeners.get(id);
 	if (listener) {
 		listener.detachListeners();
-		registeredMouseButtonListeners.delete(element.id);
+		registeredMouseButtonListeners.delete(id);
 	}
 }
 

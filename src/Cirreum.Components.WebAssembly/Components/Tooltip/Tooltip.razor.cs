@@ -2,6 +2,7 @@
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 
 public partial class Tooltip {
 
@@ -41,7 +42,7 @@ public partial class Tooltip {
 	public RenderFragment ChildContent { get; set; } = default!;
 
 	/// <summary>
-	/// The text to display for the tooltip.
+	/// The text to display for the tooltip. Use <see cref="TitleTemplate"/> for markup.
 	/// </summary>
 	[Parameter]
 	public string Title { get; set; } = "";
@@ -118,8 +119,7 @@ public partial class Tooltip {
 	/// The number of milliseconds to delay before showing the tooltip.
 	/// </summary>
 	/// <remarks>
-	/// The default: is 1000ms (1s). If the value is less than 100ms, then
-	/// disables the delay altogether. The maximum is 5000ms.
+	/// The default is 1000ms (1s). A value below 100ms shows the tooltip at once. The maximum is 5000ms.
 	/// </remarks>
 	[Parameter]
 	public int Delay { get; set; } = 1000;
@@ -172,7 +172,7 @@ public partial class Tooltip {
 			.Build();
 
 	private bool HasContent => this.Title.HasValue() || this.TitleTemplate is not null;
-	private bool CanShow => this.IsEnabled && this.HasContent && this.ResolvedDelay > 0;
+	private bool CanShow => this.IsEnabled && this.HasContent;
 
 	private void OnPointerDown() {
 		this.IsPointerDown = true;
@@ -244,6 +244,7 @@ public partial class Tooltip {
 		}
 		this.IsOpening = true;
 		this.IsOpened = false;
+		this.PopoverElement = default;
 
 		this.CancelTimer();
 
@@ -255,6 +256,15 @@ public partial class Tooltip {
 	private void Show() {
 
 		if (this.IsOpening is false) {
+			return;
+		}
+
+		if (this.PopoverElement.Id is null) {
+			// Nothing drew it, because the layout has no container for its section.
+			this.Logger.LogWarning(
+				"A tooltip cannot show because nothing renders the section '{Section}'. Add a TooltipContainer to the layout.",
+				this.ResolvedSectionName);
+			this.Close();
 			return;
 		}
 
@@ -286,16 +296,12 @@ public partial class Tooltip {
 	}
 
 	private void CancelTimer() {
-		if (this.OpenDelayTimer is not null) {
-			this.OpenDelayTimer.Dispose();
-			this.OpenDelayTimer = null;
-		}
+		this.OpenDelayTimer?.Dispose();
+		this.OpenDelayTimer = null;
 	}
 	private void CancelPointerResetTimer() {
-		if (this.PointerResetTimer is not null) {
-			this.PointerResetTimer.Dispose();
-			this.PointerResetTimer = null;
-		}
+		this.PointerResetTimer?.Dispose();
+		this.PointerResetTimer = null;
 	}
 	private PopperJSOptions ResolveOptions() {
 		return new PopperJSOptions {

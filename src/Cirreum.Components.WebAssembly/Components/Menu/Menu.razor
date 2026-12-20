@@ -8,7 +8,8 @@
 
 	void _MenuInstance(RenderTreeBuilder __builder) {
 		@if (ChildContent is not null) {
-			<ul @ref=menuElementReference
+			<ul @key=MenuElementId
+				@ref=menuElementReference
 				@oncontextmenu="EventUtil.AsNonRenderingEventHandler(ContextMenuNoOp)" @oncontextmenu:preventDefault @oncontextmenu:stopPropagation
 				role="menu"
 				id="@MenuElementId"

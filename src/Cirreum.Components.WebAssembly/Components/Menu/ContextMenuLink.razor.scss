@@ -1,0 +1,8 @@
+// A disabled link looks like a disabled button link: gray, without the underline.
+a[aria-disabled="true"] {
+	color: var(--bs-secondary-color);
+	opacity: .65;
+	text-decoration: none;
+	cursor: default;
+	pointer-events: none;
+}

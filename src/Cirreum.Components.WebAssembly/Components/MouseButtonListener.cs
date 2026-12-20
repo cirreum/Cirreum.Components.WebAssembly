@@ -41,14 +41,8 @@ public class MouseButtonListener : IDisposable {
 
 	public void Dispose() {
 		if (this._elementIdOrSelector.HasValue()) {
-#if DEBUG
-			Console.WriteLine($"MouseButtonListener::Dispose::selector[{this._elementIdOrSelector}]");
-#endif
 			this._jsApp.RemoveMouseButtonListener(this._elementIdOrSelector);
 		} else {
-#if DEBUG
-			Console.WriteLine($"MouseButtonListener::Dispose::element[{this._element.Id}]");
-#endif
 			this._jsApp.RemoveMouseButtonListener(this._element);
 		}
 		this._dotNetRef?.Dispose();

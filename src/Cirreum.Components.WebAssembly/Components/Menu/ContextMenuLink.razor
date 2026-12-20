@@ -4,7 +4,7 @@
 <div class="dropdown">
 	<a @onclick="EventUtil.AsNonRenderingEventHandler<MouseEventArgs>(ClickHandler)" @onclick:stopPropagation
 	   @oncontextmenu="EventUtil.AsNonRenderingEventHandler<MouseEventArgs>(ToggleMenuAsync)" @oncontextmenu:preventDefault @oncontextmenu:stopPropagation
-	   href="@Href"
+	   href="@(IsDisabled ? null : Href)"
 	   target="@Target"
 	   role="button"
 	   id="@ElementId"

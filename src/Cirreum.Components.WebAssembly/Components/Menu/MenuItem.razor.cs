@@ -232,7 +232,7 @@ public partial class MenuItem {
 	}
 
 	private async Task HandleTabKey() {
-		await this.MenuInternal.HideAsync(true);
+		await this.MenuInternal.HideAsync(true, restoreFocus: false);
 		this.JSApp.FocusNextElement(false, true, this.Menu.Trigger);
 	}
 

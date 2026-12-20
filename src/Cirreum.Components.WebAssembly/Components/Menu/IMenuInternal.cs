@@ -68,8 +68,9 @@ internal interface IMenuInternal : IMenu {
 	/// <summary>
 	/// Close the menu.
 	/// </summary>
-	/// <returns></returns>
-	Task HideAsync(bool notifyContainer);
+	/// <param name="notifyContainer">Whether the container still has to remove the menu.</param>
+	/// <param name="restoreFocus">Whether the trigger gets the focus back.</param>
+	Task HideAsync(bool notifyContainer, bool restoreFocus = true);
 
 	/// <summary>
 	/// Called when the Menu has been opened (rendered) in the <see cref="MenuContainer"/>.
