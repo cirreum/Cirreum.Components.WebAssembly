@@ -11,11 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Targets `net11.0` only. `net10.0` applications stay on 2.x. See [MIGRATION-v3.md](MIGRATION-v3.md).
 - Errors from your own handlers reach your `ErrorBoundary`. `ContextMenuButton`, `ContextMenuLink`, `TreeView` and
-  `TextSearch` swallowed them, and `ToastContainer` only logged them. `DataGrid` row handlers still swallow them.
+  `TextSearch` swallowed them, and `ToastContainer` only logged them. For `DataGrid`, see Changed.
 - A dialog or toast that breaks closes by itself, and the others stay open. Its error is reported as Blazor's global error, or
   to an `ErrorBoundary` around the container.
 - `DropdownBase.HandleSplitButtonClicked` returns a `Task`.
-- The key handlers of `DropdownBase` and `ContextMenuBase`, which the scripts call, return a `Task`.
+- The key handlers of `DropdownBase`, `ContextMenuBase` and `DataGrid<TData>.KeyDownHandler`, which the scripts call,
+  return a `Task`.
 - `Tooltip.Title` is shown as text. It was rendered as HTML, so a title made from user data could put markup in the page.
   `TitleTemplate` carries markup. The same goes for the `Tooltip` parameter of `DropdownButton` and the nav list components.
 - `IToastService` has one method for each color instead of two. The calls stay the same.
@@ -50,8 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `IsRefreshingChanged` reach the application's error boundary, including from the keyboard. A row click swallowed
   them; a double-click and the keyboard sent them past the boundary; an `async` handler's error was lost.
 - The `DataGrid` loads its script like the other components: a failed load is tried again, then logged, and the grid
-  works without the script's resizing and keyboard features. It threw. `DataGrid<TData>.KeyDownHandler`'s methods
-  return `Task`.
+  works without the script's resizing and keyboard features. It threw.
 - A hidden `DataGrid` column no longer sorts the rows, as its filter already did not filter them. Its sort comes back
   when it is shown again.
 - References `Cirreum.ExpressionBuilder` and `Cirreum.Startup` 2.0.0-preview.1.
@@ -106,11 +106,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A menu that is open when its page goes away closes. It stayed on the screen.
 - A dialog that cannot be made draggable writes to the browser console. It showed the user a browser alert.
 - A component whose script cannot be loaded keeps showing its content. The script is requested a second time, and the error
-  is logged. The failure went to the `ErrorBoundary`. For `DataGrid` it still does.
+  is logged. The failure went to the `ErrorBoundary`.
 - An error in a handler wrapped with `EventUtil.AsNonRenderingEventHandler` reaches the `ErrorBoundary` around the
   component. It went to the application's global error handler.
 - `DropdownButton`, `NavListDropdownButton`, `ContextMenuButton`, `ContextMenuLink` and `Tabs` can render on a server. They
-  loaded a script before there was a browser. `Tabs` shows its tabs only once the browser takes over.
+  loaded a script before there was a browser.
+- `Tabs` draws its tabs, the active panel and its footer in its first render, so a server render sends them. It sent an
+  empty tab strip until the browser took over.
+- A dialog that the first page opens while it is drawn, for example in `OnInitialized`, shows. It was lost because the
+  layout's `DialogContainer` was not ready yet, and its `Result` never completed.
 - A `Tab` that the page removes, for example with `@if`, leaves with its panel. It stayed. When it was the selected tab,
   the tab that takes its place is selected, and `OnTabChanged` is raised.
 - A tab that is not selected has `aria-selected="false"`, so a screen reader can tell. The attribute was missing.
@@ -148,7 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pager instead of the table and never ran.
 - `DataGrid` columns can be added, removed, shown and hidden after the first render. A column added later did not
   appear; a removed column stayed, and still sorted and filtered the rows; later changes to `Visible` were ignored. A
-  column added later goes after the others.
+  column added later goes after the others. A change to `Visible` shows or hides the column even when the user chose
+  otherwise in the column chooser.
 - A number filter starts with values its input can show under any culture. Under a culture with a decimal comma, such as
   de-DE, a fractional value was written with a comma and the input showed nothing.
 - Setting a `DataGrid`'s `Data` to null empties it: no rows, no pager, and nothing to page through. The old rows could

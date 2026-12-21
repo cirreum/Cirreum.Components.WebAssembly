@@ -12,7 +12,25 @@ using System.Diagnostics.CodeAnalysis;
 [method: DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DialogReference))]
 internal sealed partial class DialogService() : IDialogServiceInternal {
 
-	public event Action<DialogReference>? OnDialogInstanceAdded;
+	private Action<DialogReference>? dialogInstanceAdded;
+
+	// A dialog opened before a manager listens, as by the first page while the layout's container is still being
+	// created, waits here and is handed to the first manager that subscribes.
+	private readonly List<DialogReference> waiting = [];
+
+	public event Action<DialogReference>? OnDialogInstanceAdded {
+		add {
+			this.dialogInstanceAdded += value;
+			if (value is not null && this.waiting.Count > 0) {
+				var waiting = this.waiting.ToArray();
+				this.waiting.Clear();
+				foreach (var dialog in waiting) {
+					value(dialog);
+				}
+			}
+		}
+		remove => this.dialogInstanceAdded -= value;
+	}
 
 	public event Action<DialogReference, DialogResult>? OnDialogCloseRequested;
 
@@ -117,7 +135,11 @@ internal sealed partial class DialogService() : IDialogServiceInternal {
 
 		dialogReference = new DialogReference(dialogId, dialogInstanceFragment, this);
 
-		this.OnDialogInstanceAdded?.Invoke(dialogReference);
+		if (this.dialogInstanceAdded is { } added) {
+			added(dialogReference);
+		} else {
+			this.waiting.Add(dialogReference);
+		}
 
 		return dialogReference;
 

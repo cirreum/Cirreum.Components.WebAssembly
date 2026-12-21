@@ -80,6 +80,18 @@ public sealed class DialogTests : ComponentTestContext {
 		dialog.Find(".dialog-title").TextContent.Trim().Should().Be("Set");
 	}
 
+	[Fact]
+	public async Task A_dialog_opened_while_the_first_page_is_drawn_shows_and_completes() {
+		var first = this.Render<FirstPage>();
+
+		first.Markup.Should().Contain("Content").And.Contain("Are you sure?");
+
+		var alert = first.Instance.Page!.Alert!;
+		await first.InvokeAsync(alert.Close);
+		var result = await alert.Result.WaitAsync(TimeSpan.FromSeconds(5));
+		result.Confirmed.Should().BeTrue();
+	}
+
 	private IDialogService Dialogs => this.Services.GetRequiredService<IDialogService>();
 
 	[Fact]

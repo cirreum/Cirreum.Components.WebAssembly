@@ -541,6 +541,25 @@ public partial class Tabs {
 		if (tab.InitiallyActive) {
 			this._focusedTabIndex = this._activeTabIndex = tab.Index;
 		}
+		// Tabs register while the first render is under way. Marking the active one and asking to be drawn again here
+		// puts the tabs and the active panel in that same render, so a server render shows them. The script's part of
+		// the activation still waits for the first interactive render.
+		if (this.Rendered is false) {
+			this.MarkActiveTab();
+			this.Update();
+		}
+	}
+	private void MarkActiveTab() {
+		var tab = this.tabItems.FirstOrDefault(t => t.Index == this._activeTabIndex);
+		if (tab is null || ReferenceEquals(tab, this._selectedTab)) {
+			return;
+		}
+		if (this._selectedTab is not null) {
+			this._selectedTab.Active = false;
+		}
+		this._selectedTab = tab;
+		tab.Active = true;
+		this.Attributes["aria-labelledby"] = tab.Id;
 	}
 
 	internal void UnregisterTab(Tab tab) {
@@ -577,6 +596,7 @@ public partial class Tabs {
 	private RenderFragment? footer;
 	internal void RegisterFooter(TabsFooter tabsFooter) {
 		this.footer = tabsFooter.ChildContent;
+		this.Update();
 	}
 
 	private void SetOrientation() {

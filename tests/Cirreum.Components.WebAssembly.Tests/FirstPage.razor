@@ -1,0 +1,9 @@
+@* The layout and its first page, drawn together: the container does not exist yet when the page opens its dialogs. *@
+<DialogContainer />
+<OpensWhenDrawn @ref="this.Page" />
+
+@code {
+
+	public OpensWhenDrawn? Page { get; private set; }
+
+}

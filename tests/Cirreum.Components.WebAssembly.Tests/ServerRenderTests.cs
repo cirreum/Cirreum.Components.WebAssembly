@@ -1,5 +1,6 @@
 namespace Cirreum.Components.Tests;
 
+using Cirreum.Components.Authentication;
 using Cirreum.Components.Interop;
 using Cirreum.Extensions;
 using Microsoft.AspNetCore.Components;
@@ -15,8 +16,6 @@ using System.Reflection;
 /// </summary>
 public sealed class ServerRenderTests {
 
-	// Tabs show no content in that render yet, and DataGrid no rows.
-
 	[Theory]
 	[InlineData(nameof(DialogContainer))]
 	[InlineData(nameof(FileSelector))]
@@ -25,6 +24,14 @@ public sealed class ServerRenderTests {
 	[InlineData(nameof(ScrollToTop))]
 	[InlineData(nameof(Tabs))]
 	[InlineData(nameof(ToastContainer))]
+	[InlineData("Spinners")]
+	[InlineData(nameof(CopyToClipboardButton))]
+	[InlineData(nameof(ScrollbarBehavior))]
+	[InlineData(nameof(TooltipContainer))]
+	[InlineData("MenuItems")]
+	[InlineData(nameof(RedirectToLogin))]
+	[InlineData(nameof(RedirectToLoginPrompt))]
+	[InlineData(nameof(RedirectToUnauthorized))]
 	public async Task A_component_renders_without_a_browser(string component) {
 		var render = () => RenderOnServerAsync(component);
 
@@ -44,6 +51,21 @@ public sealed class ServerRenderTests {
 	[InlineData(nameof(TextSearch))]
 	[InlineData(nameof(Tooltip))]
 	[InlineData(nameof(TreeView))]
+	[InlineData(nameof(Collapse))]
+	[InlineData(nameof(ContentLoader))]
+	[InlineData(nameof(CounterBadge))]
+	[InlineData(nameof(Progress))]
+	[InlineData(nameof(MultipleSelector))]
+	[InlineData(nameof(NavList))]
+	[InlineData(nameof(Switch))]
+	[InlineData("RadioGroup")]
+	[InlineData("DropdownItems")]
+	[InlineData(nameof(TabsFooter))]
+	[InlineData(nameof(TreeViewHeaderNode))]
+	[InlineData("DialogSections")]
+	[InlineData("DataGridTemplates")]
+	[InlineData("OpenedDialogs")]
+	[InlineData(nameof(LoginButton))]
 	public async Task A_component_shows_its_content_without_a_browser(string component) {
 		var html = await RenderOnServerAsync(component);
 
@@ -58,6 +80,28 @@ public sealed class ServerRenderTests {
 		html.IndexOf("Cat").Should().BeGreaterThan(0);
 		html.IndexOf("Cat").Should().BeLessThan(html.IndexOf("Ben"));
 		html.IndexOf("Ben").Should().BeLessThan(html.IndexOf("Ann"));
+	}
+
+	[Fact]
+	public void Every_component_has_a_server_render_case() {
+		var components = typeof(Dialog).Assembly.GetExportedTypes()
+			.Where(t => t.IsClass && !t.IsAbstract && typeof(IComponent).IsAssignableFrom(t))
+			.Select(t => t.Name.Split('`')[0]);
+
+		var listed = ServerRenderSample.Drawn
+			.Concat(ServerRenderSample.DrawnWhenTheUserActs)
+			.Concat(ServerRenderSample.BrowserOnly);
+
+		string.Join(" ", components.Except(listed).Order()).Should().BeEmpty("each needs a case in ServerRenderSample");
+	}
+
+	[Fact]
+	public async Task Tabs_show_their_tabs_the_active_panel_and_the_footer_without_a_browser() {
+		var html = await RenderOnServerAsync(nameof(TabsFooter));
+
+		html.Should().Contain("First label").And.Contain("Second label").And.Contain("Footer");
+		html.Should().Contain("Second content");
+		html.Should().MatchRegex(@"<button[^>]*class=""[^""]*active[^""]*""[^>]*>\s*Second label");
 	}
 
 	private static async Task<string> RenderOnServerAsync(string component) {

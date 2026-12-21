@@ -1,3 +1,5 @@
+@using Cirreum.Components.Authentication
+
 @switch (this.Component) {
 	case nameof(Accordion):
 		<Accordion><AccordionItem Header="Header" IsExpanded="true">Content</AccordionItem></Accordion>
@@ -62,6 +64,118 @@
 	case nameof(TreeView):
 		<TreeView Model="@([new() { Name = "Content" }])" />
 		break;
+	case "Spinners":
+		<SpinnerContainer>
+			<BounceSpinner /><ChaseSpinner /><CircleFadeSpinner /><CircleSpinner /><FlowSpinner /><FolderSpinner />
+			<GridSpinner /><PlaneSpinner /><PulseSpinner /><SwingSpinner /><WanderSpinner /><WaveSpinner />
+		</SpinnerContainer>
+		<SpinnerChooser Spinner="SpinnerType.Wave" />
+		<SpinnerBase />
+		break;
+	case nameof(Collapse):
+		<Collapse>Content</Collapse>
+		break;
+	case nameof(ContentLoader):
+		<ContentLoader IsLoading="false">
+			<LoadingTemplate>Loading</LoadingTemplate>
+			<ContentTemplate>Content</ContentTemplate>
+		</ContentLoader>
+		break;
+	case nameof(CopyToClipboardButton):
+		<CopyToClipboardButton Text="Copied" ShowLabel="true" />
+		break;
+	case nameof(CounterBadge):
+		<CounterBadge Count="3">Content</CounterBadge>
+		break;
+	case nameof(Progress):
+		<Progress Percentage="40" AriaLabel="Content" />
+		break;
+	case nameof(MultipleSelector):
+		<MultipleSelector SourceItems="@([new("a", "Content")])" />
+		break;
+	case nameof(NavList):
+		<NavList>
+			<NavText>Content</NavText>
+			<NavListItemLink Href="first">First</NavListItemLink>
+			<NavListItemButton>Second</NavListItemButton>
+			<NavListItemContent>Third</NavListItemContent>
+			<NavListItemDivider />
+		</NavList>
+		break;
+	case nameof(Switch):
+		<Switch Label="Content" />
+		break;
+	case nameof(RadioGroup<>):
+		<RadioGroup TValue="string" @bind-Value="this.choice">
+			<Radio TValue="string" Value="@("a")" Label="Content" />
+		</RadioGroup>
+		break;
+	case nameof(ScrollbarBehavior):
+		<ScrollbarBehavior Target="body" />
+		break;
+	case nameof(TooltipContainer):
+		<TooltipContainer />
+		break;
+	case "DropdownItems":
+		<DropdownButton TItemType="string" Text="Choose">
+			<DropdownItemHeader>Content</DropdownItemHeader>
+			<DropdownItemText>Text</DropdownItemText>
+			<DropdownItemContent>Inline</DropdownItemContent>
+			<DropdownItemDivider />
+			<DropdownItemButton Value="@("a")">Item</DropdownItemButton>
+		</DropdownButton>
+		break;
+	case "MenuItems":
+		<ContextMenuButton Content="Content">
+			<MenuHeader Text="Header" />
+			<MenuText Text="Text" />
+			<MenuDivider />
+			<MenuItem Label="Item" />
+		</ContextMenuButton>
+		<MenuContainer />
+		break;
+	case nameof(TabsFooter):
+		<Tabs>
+			<Tab Name="First label">Content</Tab>
+			<Tab Name="Second label" InitiallyActive="true">Second content</Tab>
+			<TabsFooter>Footer</TabsFooter>
+		</Tabs>
+		break;
+	case nameof(TreeViewHeaderNode):
+		<TreeView Model="@([new() { Name = "Content", IsHeaderNode = true, ShowHeaderNodeDivider = true }, new() { Name = "Node" }])" />
+		break;
+	case "DialogSections":
+		<Dialog>
+			<DialogBody>Content</DialogBody>
+			<DialogFooter><DialogButtons>Buttons</DialogButtons></DialogFooter>
+		</Dialog>
+		break;
+	case "DataGridTemplates":
+		<DataGrid TData="Person" Data="@([new(1, "Ben", 30)])">
+			<DataGridTitleTemplate TData="Person">Content</DataGridTitleTemplate>
+			<DataGridDetailTemplate TData="Person">Detail of @context.Name</DataGridDetailTemplate>
+			<DataGridEmptyDataTemplate TData="Person">Empty</DataGridEmptyDataTemplate>
+			<DataGridLoadingDataTemplate TData="Person">Loading</DataGridLoadingDataTemplate>
+			<DataGridRowContextMenuTemplate TData="Person"><MenuItem Label="Item" /></DataGridRowContextMenuTemplate>
+			<DataGridColumn TData="Person" Field="Name" />
+			<DataGridColumn TData="Person" Field="Age" />
+		</DataGrid>
+		break;
+	case "OpenedDialogs":
+		<FirstPage />
+		break;
+	case nameof(LoginButton):
+		<LoginButton Label="Content" />
+		break;
+	case nameof(RedirectToLogin):
+		<RedirectToLogin />
+		break;
+	case nameof(RedirectToLoginPrompt):
+		<RedirectToLoginPrompt />
+		break;
+	case nameof(RedirectToUnauthorized):
+		<RedirectToUnauthorized />
+		break;
 	default:
 		throw new InvalidOperationException($"There is no sample for {this.Component}.");
 }
@@ -70,5 +184,36 @@
 
 	[Parameter, EditorRequired]
 	public string Component { get; set; } = "";
+
+	// Every component a case above draws, itself or inside another.
+	public static readonly string[] Drawn = [
+		"Accordion", "AccordionItem", "AlertPrompt", "BounceSpinner", "ChaseSpinner", "Checkbox", "CircleFadeSpinner",
+		"CircleSpinner", "Collapse", "CollapseCard", "ContentLoader", "ContextMenuButton", "ContextMenuLink",
+		"CopyToClipboardButton", "CounterBadge", "DataGrid", "DataGridColumn", "DataGridColumnChooser", "DataGridDetailTemplate",
+		"DataGridEmptyDataTemplate", "DataGridLoadingDataTemplate", "DataGridRowContextMenuTemplate", "DataGridSearch",
+		"DataGridTitleTemplate", "Dialog", "DialogBody", "DialogButtons", "DialogContainer", "DialogFooter", "DialogManager",
+		"DropdownButton", "DropdownItemButton", "DropdownItemContent", "DropdownItemDivider", "DropdownItemHeader",
+		"DropdownItemText", "FileSelector", "FlowSpinner", "FocusTrap", "FolderSpinner", "GridSpinner", "LoginButton", "Menu",
+		"MenuContainer", "MultipleSelector", "NavList", "NavListDropdownButton", "NavListItemButton", "NavListItemContent",
+		"NavListItemDivider", "NavListItemLink", "NavText", "PlaneSpinner", "Popover", "Progress", "PulseSpinner",
+		"QuestionPrompt", "Radio", "RadioGroup", "RedirectToLogin", "RedirectToLoginPrompt", "RedirectToUnauthorized",
+		"ScrollbarBehavior", "ScrollToTop", "SpinnerBase", "SpinnerChooser", "SpinnerContainer", "SwingSpinner", "Switch",
+		"Tab", "TabPanel", "Tabs", "TabsFooter", "TextSearch", "ToastContainer", "Tooltip", "TooltipContainer",
+		"TreeView", "TreeViewHeaderNode", "TreeViewNode", "WanderSpinner", "WaveSpinner",
+	];
+
+	// Drawn only after the user acts, which a server render never has: a column's filter, the items of an open menu,
+	// and a toast. They only have to leave the server render without errors, which their containers above show.
+	public static readonly string[] DrawnWhenTheUserActs = [
+		"ToastElement",
+		"DataGridColumnFilterBoolean", "DataGridColumnFilterDateTime", "DataGridColumnFilterDateTimeOffset",
+		"DataGridColumnFilterEnum", "DataGridColumnFilterManager", "DataGridColumnFilterNumber", "DataGridColumnFilterString",
+		"DataGridColumnFilterValue", "MenuDivider", "MenuHeader", "MenuItem", "MenuText",
+	];
+
+	// The browser's sign-in page. Sign-in stays in the browser; a server-rendered site has a sign-in of its own.
+	public static readonly string[] BrowserOnly = ["ClientAuthenticationView"];
+
+	private string choice = "a";
 
 }

@@ -9,7 +9,7 @@ v3 is the package's move to .NET 11.
 | Removed or changed | Replace with |
 |---|---|
 | `net10.0` | `net11.0`. A `net10.0` application stays on 2.x. |
-| `async void` key handlers on `DropdownBase` and `ContextMenuBase` | The same methods, returning `Task`. Only the scripts call them. |
+| `async void` key handlers on `DropdownBase` and `ContextMenuBase`, and the `void` methods of `DataGrid<TData>.KeyDownHandler` | The same methods, returning `Task`. Only the scripts call them. |
 | `void HandleSplitButtonClicked()` on `DropdownBase` | The same method, returning `Task` |
 | Markup in `Tooltip.Title` | `TitleTemplate` |
 | `ContextMenuBase.HandleEnterOrSpace` | Nothing. The browser raises a click. |
@@ -26,7 +26,8 @@ v3 is the package's move to .NET 11.
 2. **Check `DataGrid` columns that people filter with "not equal" or "does not contain".** Both now include the rows that
    have no value in that column. They left those rows out.
 3. **Expect errors that used to be hidden.** An exception in a handler that you give to a context menu button or link, a
-   tree view, a search box or a toast now reaches your `ErrorBoundary`. Catch what you expect inside the handler. Without an
+   tree view, a search box, a toast or a `DataGrid` (`OnRowClicked`, `OnRowDoubleClicked`, `SelectedItemsChanged`,
+   `PageSizeChanged`, `IsRefreshingChanged`) now reaches your `ErrorBoundary`. Catch what you expect inside the handler. Without an
    `ErrorBoundary`, the error goes to Blazor's global error message.
 4. **Remove an `ErrorBoundary` around `DialogContainer` or `ToastContainer`,** if you have one. A dialog or toast that breaks
    now closes by itself. A boundary around the container would still remove the container and everything in it.
@@ -50,6 +51,15 @@ v3 is the package's move to .NET 11.
     `Cirreum.Runtime.Wasm` can stop registering an `ISessionStorageService` for the components.
 13. **Give a `DataGrid` with details an `ItemKey`** if its rows are rebuilt for each load. Open rows are now kept by
     `ItemKey`, which is the item itself by default, so a new copy of a row counts as another row.
+14. **Check `DataGrid` columns with a `Format` in an application whose `CultureInfo.CurrentCulture` and
+    `CurrentUICulture` differ.** Cells now format with the culture, as the footer did. They used the UI culture.
+15. **Check code that sets a `DataGrid` filter with an empty value.** It now removes the column's filter. A blank number
+    filtered by 0.
+16. **Check columns whose `Visible` the page changes.** A change now shows or hides the column, also when the user chose
+    otherwise in the column chooser. It was ignored after the first render. A hidden column no longer sorts the rows; its
+    sort comes back when it is shown.
+17. **Look at dialogs your first page opens while it is drawn,** for example in `OnInitialized`. They now show. They were
+    lost on the application's first page, and a caller awaiting `Result` waited for ever.
 
 ## What Didn't Change
 

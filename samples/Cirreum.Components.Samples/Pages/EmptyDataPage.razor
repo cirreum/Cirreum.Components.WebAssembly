@@ -1,4 +1,8 @@
 @page "/empty-data"
+@* [StreamRendering]: in the Blazor Web App the server sends the page at once, with the grid loading, and sends the
+   result in the same response when OnInitializedAsync finishes. Without it the browser waits 5 s for anything. A standalone
+   app ignores it. *@
+@attribute [StreamRendering]
 
 <PageTitle>Empty Data</PageTitle>
 <h1>Empty Data</h1>

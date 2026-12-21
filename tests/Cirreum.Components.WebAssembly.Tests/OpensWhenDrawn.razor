@@ -1,0 +1,13 @@
+@* A page that opens two prompts while it is first drawn, as a start page might. *@
+@inject IDialogService Dialogs
+
+@code {
+
+	public IDialogReference? Alert { get; private set; }
+
+	protected override void OnInitialized() {
+		this.Alert = this.Dialogs.Show<AlertPrompt>("Content");
+		this.Dialogs.Show<QuestionPrompt>("Question");
+	}
+
+}
