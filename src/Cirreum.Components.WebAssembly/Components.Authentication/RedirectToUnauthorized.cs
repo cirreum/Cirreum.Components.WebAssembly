@@ -15,8 +15,8 @@ public class RedirectToUnauthorized : ComponentBase {
 	private NavigationManager Navigation { get; set; } = default!;
 
 	/// <summary>
-	/// The relative path to redirect to when a user is authenticated but not authorized.
-	/// Default: <c>/unauthorized</c>
+	/// The path to redirect to when a user is authenticated but not authorized, taken from the application's base address
+	/// even with a leading slash, or a full address. Default: <c>/unauthorized</c>
 	/// </summary>
 	[Parameter]
 	public string UnauthorizedPage { get; set; } = "/unauthorized";
@@ -38,8 +38,8 @@ public class RedirectToUnauthorized : ComponentBase {
 
 	protected override void OnInitialized() {
 		var currentUri = this.Navigation.Uri;
-		var redirectBase = this.Navigation.ToAbsoluteUri(this.UnauthorizedPage);
-		var redirectUri = this.UnauthorizedPage;
+		var redirectBase = this.ResolvePage();
+		var redirectUri = redirectBase.ToString();
 
 		if (this.IncludeReturnUrl && !IsCurrentPageUnauthorizedPage(currentUri, redirectBase)) {
 			var returnUrl = Uri.EscapeDataString(currentUri);
@@ -50,6 +50,15 @@ public class RedirectToUnauthorized : ComponentBase {
 			ReplaceHistoryEntry = true,
 			ForceLoad = this.ForceReload
 		});
+	}
+
+	// A path is taken from the application's base address, so that an application under a sub-path stays in it.
+	private Uri ResolvePage() {
+		if (Uri.TryCreate(this.UnauthorizedPage, UriKind.Absolute, out var absolute) &&
+			(absolute.Scheme == Uri.UriSchemeHttps || absolute.Scheme == Uri.UriSchemeHttp)) {
+			return absolute;
+		}
+		return this.Navigation.ToAbsoluteUri(this.UnauthorizedPage.TrimStart('/'));
 	}
 
 	private static bool IsCurrentPageUnauthorizedPage(string currentUri, Uri redirectBase) {

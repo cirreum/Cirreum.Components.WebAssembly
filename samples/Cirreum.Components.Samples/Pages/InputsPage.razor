@@ -1,36 +1,235 @@
 @page "/inputs"
+@inject IToastService toastr
 
 <PageTitle>Inputs</PageTitle>
 <h1>Inputs</h1>
 
-<EditForm Model="_model">
-	<Checkbox Label="Checkbox" @bind-Value="_model.Checked" />
-	<Switch Label="Switch" @bind-Value="_model.On" />
-</EditForm>
-<p>Checkbox: <span id="checked">@_model.Checked</span>, switch: <span id="on">@_model.On</span></p>
 
-<h2 class="h4">TextSearch</h2>
-<TextSearch Label="Search" OnSearchChanged="this.Search" />
-<p>Searched for: <span id="search">@_search</span></p>
+<div class="card mb-3">
+	<div class="card-body">
 
-<h2 class="h4">FileSelector</h2>
-<FileSelector Multiple="true" MaximumFileCount="5" OnSelected="this.ShowFiles" />
-<p>Files: <span id="files">@_files</span></p>
+		<EditForm Model="_model">
+			<Checkbox Label="Checkbox" @bind-Value="_model.Checked" />
+			<Switch Label="Switch" @bind-Value="_model.On" />
+		</EditForm>
+		<p>Checkbox: <span id="checked">@_model.Checked</span>, switch: <span id="on">@_model.On</span></p>
 
-<h2 class="h4">CopyToClipboardButton</h2>
-<CopyToClipboardButton Text="Copied from the sample" ShowLabel="true" />
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-body">
+
+		<h2 class="h4">TextSearch</h2>
+		<TextSearch Label="Search" OnSearchChanged="this.Search" />
+		<p>Searched for: <span id="search">@_search</span>, searches: <span id="searches">@_searches</span></p>
+
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-body">
+
+		<h2 class="h4">FileSelector: dropzone</h2>
+		<p class="text-body-secondary small mb-2">
+			Images only, up to 4 files of 10 MB each. Drop files on the panel, click it, or use the button. Each
+			selection adds to the list.
+		</p>
+		<FileSelector @ref="_zoneSelector"
+					  Id="zone-files"
+					  AnchorId="zone-browse"
+					  Multiple="true"
+					  MaximumFileCount="4"
+					  MaximumFileSize="@(10 * 1024 * 1024)"
+					  Accept="image/*"
+					  OnSelected="this.ZoneSelected"
+					  OnSelectionFailed="this.ZoneFailed"
+					  OnCanceled="this.ZoneCanceled"
+					  Style="height: 120px;">
+			<div>
+				<i class="bi bi-upload" aria-hidden="true"></i>
+				Drag images here, or <label for="zone-files">browse</label> for them.
+				<br />
+				<em class="small">Maximum of 4 files.</em>
+			</div>
+		</FileSelector>
+		<div class="hstack gap-2 mt-2">
+			<button type="button" class="btn btn-sm btn-primary" id="zone-browse">Select files</button>
+			<button type="button" class="btn btn-sm btn-secondary" @onclick="this.ZoneClear">Clear</button>
+		</div>
+		<ul id="zone-list" class="mt-2 mb-0">
+			@if (_zoneFiles.Count == 0) {
+				<li class="text-body-secondary">No files selected</li>
+			}
+			@foreach (var file in _zoneFiles) {
+				<li><b>@file.Name</b> · @FormatSize(file.Content.Length) · @file.ContentType</li>
+			}
+		</ul>
+
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-body">
+
+		<h2 class="h4">FileSelector: prompt box</h2>
+		<p class="text-body-secondary small mb-2">
+			Type a prompt. Drop or paste images, PDFs or text files anywhere on the box, or use the paperclip. Up to 5 files
+			of 5 MB. Pasted or dragged text stays in the box.
+		</p>
+		<div id="prompt-box" class="prompt-box">
+			@if (_promptFiles.Count > 0) {
+				<div id="prompt-attachments" class="d-flex flex-wrap gap-1 mb-2">
+					@foreach (var file in _promptFiles) {
+						<span class="badge text-bg-secondary d-inline-flex align-items-center gap-1">
+							<i class="bi bi-file-earmark" aria-hidden="true"></i>
+							@file.Name · @FormatSize(file.Content.Length)
+							<button type="button" class="btn-close btn-close-white prompt-remove"
+									aria-label="@($"Remove {file.Name}")" @onclick="() => this.RemoveAttachment(file)"></button>
+						</span>
+					}
+				</div>
+			}
+			<textarea id="prompt-text" class="prompt-text" rows="3" placeholder="Ask anything"
+					  @bind="_prompt" @bind:event="oninput"></textarea>
+			<div class="d-flex justify-content-between align-items-center">
+				<button type="button" class="btn btn-sm btn-link text-body-secondary" id="prompt-attach" title="Attach files"
+						aria-label="Attach files">
+					<i class="bi bi-paperclip" aria-hidden="true"></i>
+				</button>
+				<button type="button" class="btn btn-sm btn-primary" id="prompt-send"
+						disabled="@(string.IsNullOrWhiteSpace(_prompt) && _promptFiles.Count == 0)" @onclick="this.Send">
+					<i class="bi bi-send" aria-hidden="true"></i> Send
+				</button>
+			</div>
+		</div>
+		<FileSelector @ref="_promptSelector"
+					  Id="prompt-files"
+					  AnchorId="prompt-attach"
+					  DropTargetId="prompt-box"
+					  PasteTargetId="prompt-box"
+					  DragDropZoneVisible="false"
+					  Multiple="true"
+					  MaximumFileCount="5"
+					  MaximumFileSize="@(5 * 1024 * 1024)"
+					  Accept="image/*, .pdf, .txt, .md, .csv"
+					  OnSelected="this.PromptSelected"
+					  OnSelectionFailed="this.PromptFailed" />
+		@if (_promptFailure is not null) {
+			<div id="prompt-failure" class="text-danger small mt-1">@_promptFailure</div>
+		}
+		<h3 class="h6 mt-3">Sent</h3>
+		<ul id="prompt-sent" class="mb-0">
+			@if (_sent.Count == 0) {
+				<li class="text-body-secondary">Nothing sent yet</li>
+			}
+			@foreach (var message in _sent) {
+				<li>@message</li>
+			}
+		</ul>
+
+	</div>
+</div>
+
+<div class="card mb-3">
+	<div class="card-body">
+
+		<h2 class="h4">CopyToClipboardButton</h2>
+		<CopyToClipboardButton Text="Copied from the sample" ShowLabel="true" />
+
+	</div>
+</div>
 
 @code {
 
 	private readonly InputsModel _model = new();
 	private string _search = "";
-	private string _files = "none";
+	private int _searches;
 
-	private void Search(string text) => _search = text;
+	private void Search(string text) {
+		_search = text;
+		_searches++;
+	}
 
-	private void ShowFiles(List<IBrowserFile> files) {
-		_files = string.Join(", ", files.Select(f => f.Name));
-		this.StateHasChanged();
+	private static string FormatSize(long bytes) => bytes < 1024 * 1024
+		? $"{bytes / 1024.0:N1} KB"
+		: $"{bytes / (1024.0 * 1024):N1} MB";
+
+	// Dropzone
+
+	private FileSelector _zoneSelector = default!;
+	// Each selection adds to the list, up to 4 files. The files are read as they arrive: the next selection replaces
+	// the ones the browser holds.
+	private readonly List<(string Name, string ContentType, byte[] Content)> _zoneFiles = [];
+
+	private async Task ZoneSelected(List<IBrowserFile> files) {
+		var added = files.Where(f => !_zoneFiles.Any(z => z.Name == f.Name && z.Content.Length == f.Size)).ToList();
+		var room = 4 - _zoneFiles.Count;
+		foreach (var file in added.Take(room)) {
+			using var content = new MemoryStream();
+			await using var stream = file.OpenReadStream(10 * 1024 * 1024);
+			await stream.CopyToAsync(content);
+			_zoneFiles.Add((file.Name, file.ContentType, content.ToArray()));
+		}
+		if (added.Count > room) {
+			toastr.ShowWarning($"Only 4 files are allowed; {added.Count - room} left out.", "Dropzone");
+		} else if (added.Count > 0) {
+			toastr.ShowSuccess($"{added.Count} file(s) added", "Dropzone");
+		}
+	}
+
+	private void ZoneFailed(string message) => toastr.ShowWarning(message, "Dropzone");
+
+	private void ZoneCanceled() => toastr.ShowInfo("Selection canceled.", "Dropzone");
+
+	private void ZoneClear() {
+		_zoneSelector.Reset();
+		_zoneFiles.Clear();
+	}
+
+	// Prompt box
+
+	private FileSelector _promptSelector = default!;
+	// The files are read as they arrive: the next selection replaces the ones the browser holds.
+	private readonly List<(string Name, byte[] Content)> _promptFiles = [];
+	private readonly List<string> _sent = [];
+	private string _prompt = "";
+	private string? _promptFailure;
+
+	private async Task PromptSelected(List<IBrowserFile> files) {
+		_promptFailure = null;
+		var added = files.Where(f => !_promptFiles.Any(a => a.Name == f.Name && a.Content.Length == f.Size)).ToList();
+		var room = 5 - _promptFiles.Count;
+		if (added.Count > room) {
+			_promptFailure = "A prompt takes up to 5 files.";
+		}
+		foreach (var file in added.Take(room)) {
+			using var content = new MemoryStream();
+			await using var stream = file.OpenReadStream(5 * 1024 * 1024);
+			await stream.CopyToAsync(content);
+			_promptFiles.Add((file.Name, content.ToArray()));
+		}
+	}
+
+	private void PromptFailed(string message) => _promptFailure = message;
+
+	private void RemoveAttachment((string Name, byte[] Content) file) {
+		_promptFiles.Remove(file);
+		if (_promptFiles.Count == 0) {
+			// Lets the same file be chosen again.
+			_promptSelector.Reset();
+		}
+	}
+
+	private void Send() {
+		var files = _promptFiles.Count == 0
+			? ""
+			: $" with {string.Join(", ", _promptFiles.Select(f => $"{f.Name} ({f.Content.Length:N0} bytes)"))}";
+		_sent.Insert(0, $"\"{_prompt.Trim()}\"{files}");
+		_prompt = "";
+		_promptFailure = null;
+		_promptFiles.Clear();
+		_promptSelector.Reset();
 	}
 
 }

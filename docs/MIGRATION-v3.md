@@ -16,6 +16,7 @@ v3 is the package's move to .NET 11.
 | Two overloads for each color on `IToastService` | One, with an optional `configure`. Only your own implementation or a method group has to change. |
 | `ToastContainer(ILogger, IToastService, NavigationManager)` | `ToastContainer(IToastService, NavigationManager)` |
 | `ClickDetectorService(IJSRuntime)` | `ClickDetectorService(IJSRuntime, ILogger<ClickDetectorService>)` |
+| `Action` callbacks on `FileSelector` (`OnSelected`, `OnCanceled`, `OnSelectionFailed`) | `EventCallback`s. Markup is unchanged; code that sets or calls them as delegates changes. |
 
 ## Migration Walkthrough
 
@@ -34,6 +35,13 @@ v3 is the package's move to .NET 11.
    at once. Use `IsEnabled="false"` to turn one off. The toast closed after the default time and now stays.
 8. **Look at inline `Dialog`s that are given `Visible` without `@bind-Visible`.** A change to the value now shows or hides
    the dialog. It was ignored after the dialog started.
+9. **Check `FileSelector.OnSelectionFailed`.** It now also hears of files over `MaximumFileSize`, of a type `Accept` does
+   not allow, and of several files on a selector without `Multiple`. The files that pass still reach `OnSelected`; when
+   none pass, it is not called. The `StateHasChanged` or `InvokeAsync` you added after these callbacks can go. If you
+   catch drops or pastes in your own script and give the files to the selector's input, use `DropTargetId` and
+   `PasteTargetId` instead.
+10. **Check `RedirectToUnauthorized` in an application under a sub-path.** `/unauthorized` now means the page under the
+    application's base address, not at the root of the site. Give a full address to leave the application.
 
 ## What Didn't Change
 

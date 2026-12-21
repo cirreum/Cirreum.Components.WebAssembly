@@ -82,6 +82,32 @@ public sealed class DialogTests : ComponentTestContext {
 
 	private IDialogService Dialogs => this.Services.GetRequiredService<IDialogService>();
 
+	[Fact]
+	public void A_static_dialog_leaves_the_callers_options_as_they_were() {
+		var options = new DialogOptions { DisplayStatic = true };
+
+		this.Render<Dialog>(p => p.Add(d => d.Options, options));
+
+		options.Visible.Should().BeNull();
+	}
+
+	[Fact]
+	public void The_section_components_keep_their_class_with_the_callers_class() {
+		var body = this.Render<DialogBody>(p => p
+			.AddChildContent("Body")
+			.AddUnmatched("class", "p-0")
+			.AddUnmatched("id", "the-body"));
+		var buttons = this.Render<DialogButtons>(p => p.AddChildContent("Buttons"));
+		var footer = this.Render<DialogFooter>(p => p
+			.AddChildContent("Footer")
+			.Add(f => f.Transparent, true));
+
+		body.Find("#the-body").ClassList.Should().BeEquivalentTo(["dialog-body", "p-0"]);
+		body.Find("#the-body").TextContent.Should().Be("Body");
+		buttons.Find("div").ClassList.Should().BeEquivalentTo(["dialog-buttons"]);
+		footer.Find("div").ClassList.Should().BeEquivalentTo(["dialog-footer", "transparent"]);
+	}
+
 	private static bool IsShown(IRenderedComponent<Dialog> dialog) =>
 		!dialog.Find(".dialog-container").ClassList.Contains("d-none");
 

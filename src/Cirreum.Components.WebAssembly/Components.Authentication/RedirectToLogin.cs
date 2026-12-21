@@ -61,34 +61,7 @@ public class RedirectToLogin : ComponentBase {
 	public string? ReturnUrl { get; set; }
 
 	protected override void OnInitialized() {
-
-		InteractiveRequestOptions requestOptions = new() {
-			Interaction = InteractionType.SignIn,
-			ReturnUrl = this.ReturnUrl ?? this.Navigation.Uri
-		};
-
-		if (!string.IsNullOrWhiteSpace(this.LoginHint)) {
-			requestOptions.TryAddAdditionalParameter("loginHint", this.LoginHint);
-		}
-
-		if (!string.IsNullOrWhiteSpace(this.DomainHint)) {
-			requestOptions.TryAddAdditionalParameter("domainHint", this.DomainHint);
-		}
-
-		if (this.LoginPrompt.HasValue) {
-			var promptValue = this.LoginPrompt.Value switch {
-				OidcPrompt.None => "none",
-				OidcPrompt.Login => "login",
-				OidcPrompt.Consent => "consent",
-				OidcPrompt.SelectAccount => "select_account",
-				_ => null
-			};
-
-			if (promptValue is not null) {
-				requestOptions.TryAddAdditionalParameter("prompt", promptValue);
-			}
-		}
-
+		var requestOptions = LoginRequest.Create(this.ReturnUrl ?? this.Navigation.Uri, this.LoginHint, this.DomainHint, this.LoginPrompt);
 		this.Navigation.NavigateToLogin(this.LoginPath, requestOptions);
 
 	}

@@ -21,17 +21,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IToastService` has one method for each color instead of two. The calls stay the same.
 - `ContextMenuBase.HandleEnterOrSpace` is gone. The browser turns these keys into a click.
 - `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
+- `FileSelector.OnSelected`, `OnCanceled` and `OnSelectionFailed` are `EventCallback`s, so the page redraws after them
+  and their errors reach your `ErrorBoundary`. Markup that passes a method or a lambda is unchanged.
 
 ### Added
 
 - `DialogResult.Failed` and `DialogResult.Error`, for a dialog that an exception closed. Such a dialog also counts as
   `Cancelled`.
 - `TreeView.AriaLabel`, the name that a screen reader gives the tree. The default is "treeview", as before.
+- `FileSelector.DropTargetId`, another element that takes dropped files for the selector, such as a message box. Only
+  drags that carry files are taken, and the element has a `drop-files` attribute while files are over it.
+- `FileSelector.PasteTargetId`, an element that takes pasted files for the selector, such as a screenshot pasted into a
+  message box. A paste that carries text is left to the element.
+- `DialogBody`, `DialogButtons` and `DialogFooter`, for the parts of a dialog. They render the `dialog-body`,
+  `dialog-buttons` and `dialog-footer` sections, and keep a `class` you add.
 
 ### Changed
 
 - The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
 - References `Cirreum.ExpressionBuilder`, `Cirreum.Storage.Browser` and `Cirreum.Startup` 2.0.0-preview.1.
+- `FileSelector` calls `OnSelectionFailed` with the names of the files it leaves out: over `MaximumFileSize`, or of a
+  type that `Accept` does not allow. Browsers apply `Accept` only to the file dialog, so dropped files were not checked.
+  When no file is left it no longer calls `OnSelected` with an empty list, and it clears the input.
+- A `FileSelector` without `Multiple` refuses several files through `OnSelectionFailed`. Several dropped files were
+  accepted.
+- `RedirectToUnauthorized` takes `UnauthorizedPage` from the application's base address, also with a leading slash, so an
+  application under a sub-path stays in it. A full address is used as it is.
+- A scrollable dialog leaves `0.5rem` at the bottom on screens narrower than 576px, and keeps `4rem` at the top, clear of
+  the app's header. A centred one now starts at the top margin when the margins differ. Its height is the part of the
+  window the user sees (`100dvh`), so on a phone the browser's toolbar no longer hides its bottom.
 - An inline `Dialog` shows and hides when `Visible` changes, and follows a change to `Title`, `TitleIcon`, `Width` and
   `Size`. Changes to `Visible` were ignored. The same value again, as when the page redraws, leaves the dialog as the user
   left it.
@@ -90,6 +108,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   branch the user closed stays closed when the page redraws.
 - `TreeView.RemoveNode` clears the selection when it removes the selected node or a branch that holds it, and takes the
   selection's mark off the parents. A removed top-level node leaves the tree. It stayed on the screen.
+- The README shows the real namespaces and stylesheet paths, the containers every layout needs, and what a host without
+  `Cirreum.Runtime.Wasm` has to supply. Its dialog margin example works: `Dialog` takes no class, and the selector has to
+  beat the dialog's scoped style. It explains the dialog sections (`dialog-body`, `dialog-buttons`, `dialog-footer`)
+  and lists the components by their names, with the services apart.
+- A static `Dialog` leaves the `DialogOptions` it is given as they were. It set their `Visible`, so a dialog that used the
+  same options afterwards opened at once.
+- The README's first dialog example opens and closes. Without `Options` it was drawn in the page and always showing.
+- Enter in `TextSearch` searches once. The search that typing had scheduled ran again afterwards.
+- `FileSelector.Reset` clears the input without an `AnchorId`. It did nothing.
+- A file dropped on a `FileSelector` is taken wherever it lands on the panel. While dragging, the highlight went off and on
+  as the pointer moved over the content, and a drop at such a moment was lost or opened the file in the browser. The
+  highlight also stayed on after a drop that selected nothing.
+- `LoginHint` and `DomainHint` on `LoginButton` and `RedirectToLogin` reach the identity provider with OIDC too. They were
+  sent under MSAL's names only, which the OIDC client ignores. Both names are sent now.
+- `ClientAuthenticationView` runs the application's `OnLogInSucceeded` and `OnLogOutSucceeded`, after its telemetry. It
+  replaced them.
 - An open `TreeView` branch shows all its nodes. A branch taller than 1000px was cut off, and the nodes past that point
   could not be reached by scrolling. Browsers that can animate to `auto` still slide a branch open; the others open it at
   once. With reduced motion there is no animation.

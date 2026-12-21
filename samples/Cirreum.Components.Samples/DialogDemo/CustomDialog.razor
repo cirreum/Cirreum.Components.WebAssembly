@@ -1,0 +1,12 @@
+<DialogBody>
+	<CascadingValue Value="this" IsFixed=true>
+		@ChildContent
+	</CascadingValue>
+</DialogBody>
+
+@code {
+
+	[Parameter]
+	public RenderFragment ChildContent { get; set; } = default!;
+
+}

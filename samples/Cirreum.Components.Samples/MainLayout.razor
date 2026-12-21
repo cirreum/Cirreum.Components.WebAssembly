@@ -4,6 +4,7 @@
 	<div class="navbar-nav flex-wrap">
 		<NavLink class="nav-link" href="" Match="NavLinkMatch.All">Home</NavLink>
 		<NavLink class="nav-link" href="overlays">Overlays</NavLink>
+		<NavLink class="nav-link" href="dialogs">Dialogs</NavLink>
 		<NavLink class="nav-link" href="tabs">Tabs</NavLink>
 		<NavLink class="nav-link" href="grid">DataGrid</NavLink>
 		<NavLink class="nav-link" href="content">Content</NavLink>
@@ -31,7 +32,9 @@
 
 <DialogContainer />
 <MenuContainer />
-<ToastContainer />
+<ToastContainer ToastType="ToastStyleType.Primary"
+				ShowProgressBar="true"
+				PauseProgressOnHover="true" />
 <TooltipContainer />
 <ScrollToTop />
 

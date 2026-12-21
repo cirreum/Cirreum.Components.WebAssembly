@@ -96,6 +96,14 @@ public sealed class Debouncer : IDisposable {
 		}, null, this._delay, Timeout.Infinite);
 	}
 
+	/// <summary>
+	/// Drops a call that is still waiting to run.
+	/// </summary>
+	internal void Cancel() {
+		this._timer?.Dispose();
+		this._timer = null;
+	}
+
 	public void Dispose() {
 		if (this._disposed) {
 			return;

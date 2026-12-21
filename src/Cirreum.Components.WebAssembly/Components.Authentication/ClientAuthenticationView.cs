@@ -21,7 +21,16 @@ using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 /// </para>
 /// </remarks>
 public class ClientAuthenticationView : RemoteAuthenticatorViewCore<RemoteAuthenticationState> {
-	public ClientAuthenticationView() => this.AuthenticationState = new RemoteAuthenticationState();
+	private readonly EventCallback<RemoteAuthenticationState> _logInSucceeded;
+	private readonly EventCallback<RemoteAuthenticationState> _logOutSucceeded;
+	private EventCallback<RemoteAuthenticationState> _applicationLogInSucceeded;
+	private EventCallback<RemoteAuthenticationState> _applicationLogOutSucceeded;
+
+	public ClientAuthenticationView() {
+		this.AuthenticationState = new RemoteAuthenticationState();
+		this._logInSucceeded = EventCallback.Factory.Create<RemoteAuthenticationState>(this, this.LoginSucceeded);
+		this._logOutSucceeded = EventCallback.Factory.Create<RemoteAuthenticationState>(this, this.LogoutSucceeded);
+	}
 
 	[Inject]
 	private ITelemetryUserContext? UserTelemetryContext { get; set; }
@@ -29,9 +38,17 @@ public class ClientAuthenticationView : RemoteAuthenticatorViewCore<RemoteAuthen
 	[CascadingParameter]
 	private Task<AuthenticationState>? AuthState { get; set; }
 
-	protected override void OnInitialized() {
-		this.OnLogInSucceeded = EventCallback.Factory.Create<RemoteAuthenticationState>(this, this.LoginSucceeded);
-		this.OnLogOutSucceeded = EventCallback.Factory.Create<RemoteAuthenticationState>(this, this.LogoutSucceeded);
+	// The application's own callbacks run after the telemetry is set or cleared.
+	protected override Task OnParametersSetAsync() {
+		if (!this.OnLogInSucceeded.Equals(this._logInSucceeded)) {
+			this._applicationLogInSucceeded = this.OnLogInSucceeded;
+			this.OnLogInSucceeded = this._logInSucceeded;
+		}
+		if (!this.OnLogOutSucceeded.Equals(this._logOutSucceeded)) {
+			this._applicationLogOutSucceeded = this.OnLogOutSucceeded;
+			this.OnLogOutSucceeded = this._logOutSucceeded;
+		}
+		return base.OnParametersSetAsync();
 	}
 
 	private async Task LoginSucceeded(RemoteAuthenticationState clientAuthState) {
@@ -57,11 +74,15 @@ public class ClientAuthenticationView : RemoteAuthenticatorViewCore<RemoteAuthen
 				accountId,
 				storeInCookie: true);
 		}
+
+		await this._applicationLogInSucceeded.InvokeAsync(clientAuthState);
 	}
 
 	private async Task LogoutSucceeded(RemoteAuthenticationState clientAuthState) {
 		if (this.UserTelemetryContext?.IsEnabled == true) {
 			await this.UserTelemetryContext.ClearAuthenticatedUser();
 		}
+
+		await this._applicationLogOutSucceeded.InvokeAsync(clientAuthState);
 	}
 }

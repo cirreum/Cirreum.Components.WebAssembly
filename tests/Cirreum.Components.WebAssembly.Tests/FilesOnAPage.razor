@@ -1,0 +1,12 @@
+@using Microsoft.AspNetCore.Components.Forms
+@* Shows the files that were picked, without asking to be redrawn. *@
+<FileSelector OnSelected="this.Show" />
+<p id="files">@this._files</p>
+
+@code {
+
+	private string _files = "";
+
+	private void Show(List<IBrowserFile> files) => this._files = string.Join(", ", files.Select(f => f.Name));
+
+}

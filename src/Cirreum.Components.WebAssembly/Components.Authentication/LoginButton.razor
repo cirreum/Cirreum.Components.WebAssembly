@@ -58,34 +58,7 @@
 	public OidcPrompt? LoginPrompt { get; set; }
 
 	private void Login() {
-	
-		InteractiveRequestOptions requestOptions = new() {
-			Interaction = InteractionType.SignIn,
-			ReturnUrl = this.Navigation.Uri
-		};
-
-		if (!string.IsNullOrWhiteSpace(this.LoginHint)) {
-			requestOptions.TryAddAdditionalParameter("loginHint", this.LoginHint);
-		}
-
-		if (!string.IsNullOrWhiteSpace(this.DomainHint)) {
-			requestOptions.TryAddAdditionalParameter("domainHint", this.DomainHint);
-		}
-
-		if (this.LoginPrompt.HasValue) {
-			var promptValue = this.LoginPrompt.Value switch {
-				OidcPrompt.None => "none",
-				OidcPrompt.Login => "login",
-				OidcPrompt.Consent => "consent",
-				OidcPrompt.SelectAccount => "select_account",
-				_ => null
-			};
-
-			if (promptValue is not null) {
-				requestOptions.TryAddAdditionalParameter("prompt", promptValue);
-			}
-		}
-
+		var requestOptions = LoginRequest.Create(this.Navigation.Uri, this.LoginHint, this.DomainHint, this.LoginPrompt);
 		this.Navigation.NavigateToLogin(this.LoginPath, requestOptions);
 	
 	}

@@ -84,6 +84,8 @@ public partial class TextSearch : IDisposable {
 
 	private async Task HandleKeyPress(KeyboardEventArgs e) {
 		if (e.Key == "Enter" && this.IncludeEnterKey) {
+			// Enter searches now, so the search that typing scheduled would only repeat it.
+			this._debouncer.Cancel();
 			await this.OnSearchChanged.InvokeAsync(this.SearchValue);
 		}
 	}

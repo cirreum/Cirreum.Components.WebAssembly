@@ -19,37 +19,14 @@ It includes layout primitives, dialogs, selectors, behaviors, authentication hel
 
 ### Complete Component Suite
 
-Over **25+ professional UI components**, including:
-
-- Accordion  
-- BreakpointMonitor  
-- Checkbox  
-- ClickDetector  
-- Collapse  
-- ContentLoader  
-- CopyToClipboard  
-- CounterBadge  
-- DataGrid  
-- Dialog  
-- Dropdown  
-- FileSelection  
-- FocusTrap  
-- Menu  
-- MultipleSelector  
-- NavBar  
-- Popover  
-- Progress  
-- Prompts  
-- Radio  
-- ScrollbarBehavior  
-- ScrollToTop  
-- Spinners  
-- Switch  
-- Tabs  
+Layout and navigation, inputs, overlays, data display, spinners and authentication helpers, plus the services that open
+dialogs, toasts and menus from code. See [Components](#components) for the full list.
 
 ### Authentication & Utility Components
 
 > **Note:** Authentication components are designed specifically for Blazor WebAssembly authentication flows.
+
+These are in the `Cirreum.Components.Authentication` namespace.
 
 - **LoginButton** - Quick authentication trigger  
 - **RedirectToLogin** / **RedirectToUnauthorized** - Navigation helpers  
@@ -61,7 +38,6 @@ Over **25+ professional UI components**, including:
 
 Cirreum includes a **production-grade SCSS theming pipeline** with multiple pre-compiled color schemes:
 
-- `cirreum-bootstrap-base.scss`  
 - `cirreum-bootstrap-default.scss`  
 - `cirreum-bootstrap-aqua.scss`  
 - `cirreum-bootstrap-aspire.scss`  
@@ -90,64 +66,165 @@ All themes support:
 
 ---
 
-## Customizing Dialog Scrollable Margins
-
-The `<Dialog>` component provides CSS custom properties for vertical spacing when content becomes scrollable.
-
-| Variable                             | Description                      | Default |
-|-------------------------------------|----------------------------------|---------|
-| `--dialog-scrollable-margin-top`    | Top margin in scrollable mode    | `64px`  |
-| `--dialog-scrollable-margin-bottom` | Bottom margin in scrollable mode | `64px`  |
-
-### Example
-
-```css
-.my-custom-dialog {
-  @extend .dialog;
-  --dialog-scrollable-margin-top: 80px;
-  --dialog-scrollable-margin-bottom: 40px;
-}
-```
-
-Usage:
-
-```razor
-<Dialog class="my-custom-dialog">
-    <!-- dialog content -->
-</Dialog>
-```
-
----
-
 ## Installation
 
 ```bash
 dotnet add package Cirreum.Components.WebAssembly
 ```
 
+The package targets `net11.0`. It is built for Blazor WebAssembly: a standalone app, or a Blazor Web App whose pages
+render on the server and then run in WebAssembly.
+
 ---
 
 ## Getting Started
 
-Import the namespace:
+### 1. The host
 
-```razor
-@using Cirreum.Components.WebAssembly
-```
+**With `Cirreum.Runtime.Wasm`** (`DomainApplication.CreateBuilder(args)`), the host already registers the services and
+loads the scripts the components need. Go on to step 2.
 
-Reference a color theme stylesheet:
+**Without it**, the host has to supply what the runtime would:
+
+- The component services: `builder.Services.AddCoreComponents()`.
+- An `IJSAppModule` (in `Cirreum.Components.Interop`), and an `ISessionStorageService` (in `Cirreum.Storage`). Call
+  `IJSAppModule.InitializeAsync()` before the first component renders.
+- The click detector: register `ClickDetectorService` as `IClickDetectorService`, and call its `InitializeAsync()` at
+  startup, as for the module.
+- `IBreakpointMonitor`, if you use it: register `DefaultBreakpointMonitor` and start it the same way.
+- An `ITelemetryUserContext`, if you use `ClientAuthenticationView`. `NullTelemetryUserContext` records nothing.
+- The scripts that popovers, tooltips, dropdowns and draggable dialogs use, before the Blazor script:
 
 ```html
-<link href="css/cirreum-bootstrap-default.css" rel="stylesheet" />
+<script src="_content/Cirreum.Components.WebAssembly/js/popper.min.js"></script>
+<script src="_content/Cirreum.Components.WebAssembly/js/draggabilly.pkgd.min.js"></script>
 ```
 
-Use any component:
+### 2. The stylesheets
+
+Reference one color theme, and the icons and spinners if you use them:
+
+```html
+<link rel="stylesheet" href="_content/Cirreum.Components.WebAssembly/css/cirreum-bootstrap-default.css" />
+<link rel="stylesheet" href="_content/Cirreum.Components.WebAssembly/css/bootstrap-icons.min.css" />
+<link rel="stylesheet" href="_content/Cirreum.Components.WebAssembly/css/cirreum-spinners.css" />
+```
+
+### 3. The namespaces
 
 ```razor
-<Dialog Title="Welcome">
-    <p>Hello from Cirreum.</p>
+@using Cirreum.Components
+@using Cirreum.Components.Authentication
+```
+
+### 4. The containers
+
+Dialogs, menus, toasts and tooltips are drawn by containers. Put each one in your layout once, outside the
+`ErrorBoundary` around the body:
+
+```razor
+<ErrorBoundary>
+    @Body
+</ErrorBoundary>
+
+<DialogContainer />
+<MenuContainer />
+<ToastContainer />
+<TooltipContainer />
+```
+
+Without a `TooltipContainer`, tooltips do not show, and a warning is logged.
+
+### 5. Use a component
+
+```razor
+<button class="btn btn-primary" @onclick="() => _open = true">Open</button>
+
+<Dialog Title="Welcome" @bind-Visible="_open" Options="DialogOptions.Default">
+    <DialogBody>
+        <p>Hello from Cirreum.</p>
+    </DialogBody>
+    <DialogButtons>
+        <button class="btn btn-primary" @onclick="() => _open = false">OK</button>
+    </DialogButtons>
+</Dialog>
+
+@code {
+    private bool _open;
+}
+```
+
+---
+
+## Dialog Content
+
+A `Dialog` without `Options` is drawn in the page, like a card. Pass `DialogOptions.Default`, or another set such as
+`DialogOptions.AsModal`, for a dialog that opens over the page.
+
+The dialog draws the title bar, and anything you put inside it goes under the title. With the `DialogTitle` fragment
+for a title of your own, name the content `DialogContent`:
+
+```razor
+<Dialog @bind-Visible="_open">
+    <DialogTitle><h5 class="dialog-title">Report <span class="badge text-bg-info">new</span></h5></DialogTitle>
+    <DialogContent>
+        ...
+    </DialogContent>
 </Dialog>
 ```
+
+These components lay out the usual parts of a dialog. They are optional, and take any other attributes, such as `class`:
+
+| Component       | Lays out                                                                        |
+|-----------------|---------------------------------------------------------------------------------|
+| `DialogBody`    | Padded content. In a scrollable dialog, this is the part that scrolls.          |
+| `DialogButtons` | A row of buttons aligned to the right.                                          |
+| `DialogFooter`  | A footer bar. `Transparent` shows it without a background.                      |
+
+They render a `div` with the class `dialog-body`, `dialog-buttons` or `dialog-footer`, which you can also write
+yourself. A title in your own `DialogTitle` takes the class `dialog-title` to look like the built-in one.
+
+A component opened through `IDialogService` gets the `Dialog` as a cascading parameter, to close it with a result:
+
+```razor
+<DialogBody>
+    <p>Save the changes?</p>
+</DialogBody>
+<DialogButtons>
+    <button class="btn btn-primary" @onclick="() => Dialog.OkAsync()">Save</button>
+    <button class="btn btn-secondary" @onclick="() => Dialog.CancelAsync()">Cancel</button>
+</DialogButtons>
+
+@code {
+    [CascadingParameter]
+    private Dialog Dialog { get; set; } = default!;
+}
+```
+
+---
+
+## Customizing Dialog Scrollable Margins
+
+A dialog whose content scrolls keeps a margin above and below it, so a tall dialog stays clear of your app's header.
+Its `DialogBody` scrolls inside the margins, while the title and the buttons stay. Content outside a `DialogBody`
+does not scroll. Two CSS custom properties set them:
+
+| Variable                            | Description                      | Default                          |
+|-------------------------------------|----------------------------------|----------------------------------|
+| `--dialog-scrollable-margin-top`    | Top margin in scrollable mode    | `4rem`                           |
+| `--dialog-scrollable-margin-bottom` | Bottom margin in scrollable mode | `4rem`; `0.5rem` below 576px wide |
+
+The dialog sets them on its own element, in scoped styles, so set yours in your stylesheet with a selector that is
+more specific than `.dialog`:
+
+```css
+body .dialog.dialog-scrollable {
+  --dialog-scrollable-margin-top: 80px;
+  --dialog-scrollable-margin-bottom: 40px;
+}
+```
+
+This applies to every scrollable dialog.
 
 ---
 
@@ -181,53 +258,66 @@ Content that you write inline in a page is different: an error in a handler that
 
 ---
 
-## Component Groups
+## Components
 
 ### Layout & Navigation
 
-- Accordion  
-- Collapse  
-- Tabs  
-- NavBar  
-- Menu  
+- `Accordion`, `AccordionItem`
+- `Collapse`, `CollapseCard`
+- `Tabs`, `Tab`, `TabPanel`, `TabsFooter`
+- `NavList` and its items (`NavListItemLink`, `NavListItemButton`, `NavListDropdownButton`, ...)
+- `TreeView`
+- `ScrollToTop`
 
 ### Inputs & Selectors
 
-- Checkbox  
-- Radio  
-- Switch  
-- MultipleSelector  
-- FileSelection  
+- `Checkbox`
+- `Switch`
+- `RadioGroup`, `Radio`
+- `MultipleSelector`
+- `TextSearch`
+- `FileSelector`
+- `CopyToClipboardButton`
+
+### Menus & Dropdowns
+
+- `DropdownButton` and its items (`DropdownItemButton`, `DropdownItemHeader`, `DropdownItemDivider`, ...)
+- `Menu`, `MenuItem`, `MenuHeader`, `MenuDivider`, `MenuText`
+- `ContextMenuButton`, `ContextMenuLink`
 
 ### Feedback & Overlays
 
-- Dialog  
-- Popover  
-- Progress  
-- Prompts  
-- Spinners  
-
-### Utilities & Behavior
-
-- BreakpointMonitor  
-- FocusTrap  
-- ScrollToTop  
-- ScrollbarBehavior  
-- ContentLoader  
-- CopyToClipboard  
-- ClickDetector  
+- `Dialog`, with `DialogBody`, `DialogButtons` and `DialogFooter`, and dialogs opened from code through `IDialogService`
+- `AlertPrompt`, `QuestionPrompt`
+- Toasts, through `IToastService`
+- `Popover`
+- `Tooltip`
+- `Progress`
+- Spinners: `SpinnerContainer`, `SpinnerChooser`, and `CircleSpinner`, `WaveSpinner` and the others
 
 ### Data Display
 
-- DataGrid  
-- CounterBadge  
+- `DataGrid`, with `DataGridColumn`, `DataGridSearch` and `DataGridColumnChooser`
+- `CounterBadge`
+- `ContentLoader`
+
+### Behavior
+
+- `FocusTrap`
+- `ScrollbarBehavior`
+
+### Services
+
+- `IDialogService`, `IToastService`, `IMenuService`
+- `IBreakpointMonitor`, which reports the Bootstrap breakpoint as the window resizes
+- `IClickDetectorService`, which reports clicks outside an element
 
 ### Authentication Helpers
 
-- LoginButton  
-- RedirectToLogin  
-- RedirectToUnauthorized  
-- ClientAuthenticationView  
+- `LoginButton`
+- `RedirectToLogin`
+- `RedirectToUnauthorized`
+- `ClientAuthenticationView`
 
 ---
 

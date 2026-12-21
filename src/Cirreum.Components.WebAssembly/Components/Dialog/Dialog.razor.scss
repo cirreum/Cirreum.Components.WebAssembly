@@ -10,6 +10,7 @@ $dialog-border-color: var(--bs-border-color-translucent) !default;
 $dialog-border-radius: var(--bs-border-radius) !default;
 $dialog-inner-border-radius: calc(var(--bs-border-radius) - var(--bs-border-width)) !default;
 $dialog-scrollable-margin: 4rem !default;
+$dialog-scrollable-margin-bottom-mobile: 0.5rem !default;
 $dialog-title-line-height: 1.5rem !default;
 $dialog-z-index: 1031 !default;
 $dialog-overlay-z-index: 13 !default;
@@ -145,6 +146,11 @@ $dialog-box-shadows: ( light: (rgba(0, 0, 0, 0.28) 0px 16px 18px 0px, rgba(0, 0,
 .dialog {
 	--dialog-scrollable-margin-top: #{$dialog-scrollable-margin};
 	--dialog-scrollable-margin-bottom: #{$dialog-scrollable-margin};
+
+	// On a phone the top stays clear of the app's header, and the bottom gives its room to the content.
+	@include breakpoint-max(sm) {
+		--dialog-scrollable-margin-bottom: #{$dialog-scrollable-margin-bottom-mobile};
+	}
 	--dialog-body-color: #{$dialog-body-color};
 	--dialog-body-padding: #{$dialog-body-padding};
 	--dialog-border-width: #{$dialog-border-width};
@@ -252,6 +258,8 @@ $dialog-box-shadows: ( light: (rgba(0, 0, 0, 0.28) 0px 16px 18px 0px, rgba(0, 0,
 
 	.dialog-scrollable {
 		max-height: calc(100vh - (var(--dialog-scrollable-margin-top) + var(--dialog-scrollable-margin-bottom)));
+		// The height the user sees: on a phone, 100vh includes the part behind the browser's toolbar.
+		max-height: calc(100dvh - (var(--dialog-scrollable-margin-top) + var(--dialog-scrollable-margin-bottom)));
 		display: flex;
 		flex-direction: column;
 
@@ -299,4 +307,11 @@ $dialog-positions: (
 	.dialog-#{$position} .dialog {
 		@include dialog-position($props);
 	}
+}
+
+// A centred dialog sits on the middle of the window, which splits the space evenly. When the margins differ, it moves
+// down by half the difference, so a dialog of full height starts at the top margin. The other positions keep their
+// own offsets.
+.dialog-center .dialog.dialog-scrollable {
+	margin-top: calc((var(--dialog-scrollable-margin-top) - var(--dialog-scrollable-margin-bottom)) / 2);
 }

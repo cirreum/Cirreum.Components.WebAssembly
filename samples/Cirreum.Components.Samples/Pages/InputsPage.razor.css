@@ -1,0 +1,33 @@
+/* The prompt box looks like one text box, with the attachments, the text and the buttons inside it. */
+.prompt-box {
+	border: 1px solid var(--bs-border-color);
+	border-radius: var(--bs-border-radius-lg);
+	background-color: var(--bs-body-bg);
+	padding: 0.5rem 0.75rem;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+	.prompt-box:focus-within {
+		border-color: var(--bs-primary-border-subtle);
+		box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
+	}
+
+	/* Set by the selector's script while files are dragged over the box. */
+	.prompt-box[drop-files] {
+		border: 1px dashed var(--bs-primary);
+		background-color: rgba(var(--bs-primary-rgb), 0.05);
+	}
+
+.prompt-text {
+	display: block;
+	width: 100%;
+	border: 0;
+	outline: 0;
+	resize: none;
+	background: transparent;
+	color: var(--bs-body-color);
+}
+
+.prompt-remove {
+	font-size: 0.5rem;
+}

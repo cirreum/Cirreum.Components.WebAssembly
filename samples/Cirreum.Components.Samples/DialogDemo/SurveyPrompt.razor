@@ -1,0 +1,16 @@
+<div class="alert alert-secondary mb-0" role="alert">
+    <span class="bi bi-pencil me-2" aria-hidden="true"></span>
+    <strong>@MessagePrefix</strong>
+
+    <span class="text-nowrap">
+        Please take our
+        <a target="_blank" class="fw-bold" href="https://go.microsoft.com/fwlink/?linkid=2137916">brief survey</a>
+    </span>
+    and tell us what you think.
+</div>
+
+@code {
+    // Demonstrates how a parent component can supply parameters
+    [Parameter]
+    public string MessagePrefix { get; set; } = "";
+}

@@ -107,7 +107,7 @@ public class DialogOptions {
 	public string TitleIcon { get; set; } = "";
 
 	/// <summary>
-	/// Should your content support scrolling.
+	/// Keeps the dialog within the window and scrolls its <see cref="DialogBody"/>.
 	/// </summary>
 	public bool? ContentScrollable { get; set; }
 

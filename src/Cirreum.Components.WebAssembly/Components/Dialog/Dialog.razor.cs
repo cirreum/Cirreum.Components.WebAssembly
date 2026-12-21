@@ -29,9 +29,16 @@ public partial class Dialog : IDisposable {
 	internal string HeaderId => $"{this.Id}_header";
 	private string ContentId => $"{this.Id}_content";
 
+	/// <summary>
+	/// The content of the dialog, under the title bar.
+	/// </summary>
 	[Parameter]
 	public RenderFragment? ChildContent { get; set; }
 
+	/// <summary>
+	/// The content of the dialog, for markup that also gives <see cref="DialogTitle"/>. Used in place of
+	/// <see cref="ChildContent"/> when both are given.
+	/// </summary>
 	[Parameter]
 	public RenderFragment? DialogContent { get; set; }
 
@@ -79,6 +86,10 @@ public partial class Dialog : IDisposable {
 	/// The optional <see cref="DialogOptions"/> specific to
 	/// this dialog instance, overriding the global defaults.
 	/// </summary>
+	/// <remarks>
+	/// The default is <see cref="DialogOptions.AsStaticDisplay"/>, which draws the dialog in the page. Pass
+	/// <see cref="DialogOptions.Default"/> or another set for a dialog that opens over the page.
+	/// </remarks>
 	[Parameter]
 	public DialogOptions Options { get; set; } = DialogOptions.AsStaticDisplay;
 
@@ -379,7 +390,6 @@ public partial class Dialog : IDisposable {
 
 		if (this.IsDisplayStatic) {
 			this.IsVisible = true;
-			this.Options.Visible = true;
 			return;
 		}
 

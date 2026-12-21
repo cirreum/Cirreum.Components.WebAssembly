@@ -1,0 +1,25 @@
+
+<DialogBody>
+	<p>This is some placeholder content to show the scrolling behavior for modals. We use repeated line breaks to demonstrate how content can exceed minimum inner height, thereby showing inner scrolling. When content becomes longer than the predefined max-height of modal, content will be cropped and scrollable within the modal.</p>
+	<br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+	<p>This content should appear at the bottom after you scroll.</p>
+</DialogBody>
+
+<DialogButtons>
+	<button type="button" @onclick="Ok" class="btn btn-primary">OK</button>
+	<button type="button" @onclick="Cancel" class="btn btn-secondary">Cancel</button>
+</DialogButtons>
+
+<DialogFooter>
+	<span>Be sure and scrolldown...</span>
+</DialogFooter>
+
+@code {
+
+	[CascadingParameter]
+	Dialog Instance { get; set; } = default!;
+
+	Task Ok() => Instance.OkAsync();
+	Task Cancel() => Instance.CancelAsync();
+
+}

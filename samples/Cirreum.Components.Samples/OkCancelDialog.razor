@@ -1,0 +1,17 @@
+<DialogBody>
+	<p>Tab should stay inside this dialog, and Escape should close it.</p>
+	<input class="form-control mb-2" aria-label="First" />
+	<input class="form-control" aria-label="Second" />
+</DialogBody>
+
+<DialogButtons>
+	<button type="button" class="btn btn-primary" @onclick="() => this.Dialog.OkAsync()">OK</button>
+	<button type="button" class="btn btn-secondary" @onclick="() => this.Dialog.CancelAsync()">Cancel</button>
+</DialogButtons>
+
+@code {
+
+	[CascadingParameter]
+	private Dialog Dialog { get; set; } = default!;
+
+}

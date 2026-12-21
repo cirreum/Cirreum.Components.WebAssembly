@@ -1,0 +1,32 @@
+﻿@namespace Cirreum.Components
+<div @attributes="@AdditionalAttributes" class="@CssClass">
+	@ChildContent
+</div>
+
+@code {
+
+	/// <summary>
+	/// The content of the footer, shown below everything else.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>
+	/// Shows the footer without its background and border.
+	/// </summary>
+	[Parameter]
+	public bool Transparent { get; set; }
+
+	/// <summary>
+	/// Attributes added to the section's element.
+	/// </summary>
+	[Parameter(CaptureUnmatchedValues = true)]
+	public Dictionary<string, object> AdditionalAttributes { get; set; } = [];
+
+	private string CssClass =>
+		CssBuilder.Default("dialog-footer")
+		.AddClass("transparent", this.Transparent)
+		.AddClassFromAttributes(this.AdditionalAttributes)
+		.Build();
+
+}

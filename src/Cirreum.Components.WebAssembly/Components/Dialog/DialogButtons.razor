@@ -1,0 +1,25 @@
+﻿@namespace Cirreum.Components
+<div @attributes="@AdditionalAttributes" class="@CssClass">
+	@ChildContent
+</div>
+
+@code {
+
+	/// <summary>
+	/// The dialog's buttons, laid out in a row at the end.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>
+	/// Attributes added to the section's element.
+	/// </summary>
+	[Parameter(CaptureUnmatchedValues = true)]
+	public Dictionary<string, object> AdditionalAttributes { get; set; } = [];
+
+	private string CssClass =>
+		CssBuilder.Default("dialog-buttons")
+		.AddClassFromAttributes(this.AdditionalAttributes)
+		.Build();
+
+}

@@ -3,23 +3,17 @@
 
 @using Microsoft.AspNetCore.Components.Forms;
 
-<div class="@ClassValue"
+@* The script takes files dropped on the panel and gives them to the input, so dragging needs no redraw. *@
+<div id="@ZoneId"
+	 class="@ClassValue"
 	 style="@StyleValue"
-	 drop-files="@DropOver"
-	 disabled="@Disabled"
-	 @ondragenter="@(e => DropOver = true)"
-	 @ondragenter:stopPropagation
-	 @ondragover="@(e => DropOver = true)"
-	 @ondragover:stopPropagation
-	 @ondragleave="@(e => DropOver = false)"
-	 @ondragleave:stopPropagation
-	 @ondragend="@(e => DropOver = false)">
+	 disabled="@Disabled">
 
-	<div class="inputfile-content" style="z-index: @(DropOver ? null : 999)">
+	<div class="inputfile-content" style="z-index: 999">
 		@ChildContent
 	</div>
 
-	<div style="grid-column: 1; grid-row: 1; @(DropOver ? $"z-index: {990}" : null)">
+	<div style="grid-column: 1; grid-row: 1;">
 		<InputFile OnChange="OnFileSelectedChanged"
 				   @oncancel="OnFileSelectionCanceled"
 				   id="@Id"

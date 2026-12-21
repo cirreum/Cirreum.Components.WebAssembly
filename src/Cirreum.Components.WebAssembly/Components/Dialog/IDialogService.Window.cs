@@ -16,7 +16,7 @@ public partial interface IDialogService {
 	/// <param name="titleIcon">Optional icon for the dialog title.</param>
 	/// <param name="width">The optional desired width. Must be a valid CSS width value like '600px' or '3em'.</param>
 	/// <param name="maxWidth">The optional max-width, see <see cref="DialogSize"/>.</param>
-	/// <param name="scrollable">Is the dialog content vertically scrollable.</param>
+	/// <param name="scrollable">Keeps the dialog within the window and scrolls its <see cref="DialogBody"/>.</param>
 	IDialogReference ShowWindow<TComponent>(StringOrRenderFragment title, string? titleIcon = null, string? width = null, DialogSize? maxWidth = null, bool scrollable = false) where TComponent : IComponent;
 
 	/// <summary>
@@ -28,7 +28,7 @@ public partial interface IDialogService {
 	/// <param name="titleIcon">Optional icon for the dialog title.</param>
 	/// <param name="width">The optional desired width. Must be a valid CSS width value like '600px' or '3em'.</param>
 	/// <param name="maxWidth">The optional max-width, see <see cref="DialogSize"/>.</param>
-	/// <param name="scrollable">Is the dialog content vertically scrollable.</param>
+	/// <param name="scrollable">Keeps the dialog within the window and scrolls its <see cref="DialogBody"/>.</param>
 	IDialogReference ShowWindow<TComponent>(StringOrRenderFragment title, ComponentParameters parameters, string? titleIcon = null, string? width = null, DialogSize? maxWidth = null, bool scrollable = false) where TComponent : IComponent;
 
 

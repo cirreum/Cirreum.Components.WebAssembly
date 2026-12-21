@@ -21,7 +21,7 @@ public partial interface IDialogService {
 	/// <param name="title">Dialog title.</param>
 	/// <param name="width">The optional desired width. Must be a valid CSS width value like '600px' or '3em'.</param>
 	/// <param name="maxWidth">The optional max-width, see <see cref="DialogSize"/>.</param>
-	/// <param name="scrollable">Is the dialog content vertically scrollable.</param>
+	/// <param name="scrollable">Keeps the dialog within the window and scrolls its <see cref="DialogBody"/>.</param>
 	IDialogReference ShowModal<TComponent>(StringOrRenderFragment title, string? width = null, DialogSize? maxWidth = null, bool scrollable = false) where TComponent : IComponent;
 
 	/// <summary>
@@ -40,7 +40,7 @@ public partial interface IDialogService {
 	/// <param name="parameters">Key/Value collection of the parameters to apply to the <typeparamref name="TComponent"/> component being displayed.</param>
 	/// <param name="width">The optional desired width. Must be a valid CSS width value like '600px' or '3em'.</param>
 	/// <param name="maxWidth">The optional max-width, see <see cref="DialogSize"/>.</param>
-	/// <param name="scrollable">Is the dialog content vertically scrollable.</param>
+	/// <param name="scrollable">Keeps the dialog within the window and scrolls its <see cref="DialogBody"/>.</param>
 	IDialogReference ShowModal<TComponent>(StringOrRenderFragment title, ComponentParameters parameters, string? width = null, DialogSize? maxWidth = null, bool scrollable = false) where TComponent : IComponent;
 
 

@@ -49,8 +49,9 @@
 
 <h2 class="h4">Dialog and toast</h2>
 <div class="d-flex flex-wrap gap-3 align-items-center">
-	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowModal<DialogBody>("A modal"))">Modal</button>
-	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowWindow<DialogBody>("Drag me by the title"))">Window</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowModal<OkCancelDialog>("A modal"))">Modal</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowWindow<OkCancelDialog>("Drag me by the title"))">Window</button>
+	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowModal<LongDialogBody>("A long dialog", scrollable: true))">Long dialog</button>
 	<button class="btn btn-primary" @onclick="@(() => this.Dialogs.ShowAlert("An alert"))">Alert</button>
 	<button class="btn btn-primary" @onclick="@(() => this.Toasts.ShowSuccess("A toast", "Saved", "just now"))">Toast</button>
 	<button class="btn btn-primary" @onclick="@(() => this.Toasts.ShowInfo("Until you close it", "Stays", configure: o => o.Timeout = TimeoutDuration.FromSeconds(0)))">Toast that stays</button>

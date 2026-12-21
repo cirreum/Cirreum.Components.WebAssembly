@@ -1,0 +1,25 @@
+﻿@namespace Cirreum.Components
+<div @attributes="@AdditionalAttributes" class="@CssClass">
+	@ChildContent
+</div>
+
+@code {
+
+	/// <summary>
+	/// The main content of the dialog. In a scrollable dialog, this is the part that scrolls.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>
+	/// Attributes added to the section's element.
+	/// </summary>
+	[Parameter(CaptureUnmatchedValues = true)]
+	public Dictionary<string, object> AdditionalAttributes { get; set; } = [];
+
+	private string CssClass =>
+		CssBuilder.Default("dialog-body")
+		.AddClassFromAttributes(this.AdditionalAttributes)
+		.Build();
+
+}
