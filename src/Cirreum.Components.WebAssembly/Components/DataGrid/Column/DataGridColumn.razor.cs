@@ -650,7 +650,12 @@ public sealed partial class DataGridColumn<TData> {
 
 		if (this.FilterControl != null) {
 			var newFilter = this.FilterControl.GetFilter();
-			if (newFilter is not null && this.Filter is not null) {
+			if (newFilter is null && this.Filter is not null) {
+				// Nothing to filter by, such as a blank value: the column is no longer filtered.
+				this.Filter = null;
+				this.Grid.ApplyCurrentData();
+				this.Grid.Update();
+			} else if (newFilter is not null && this.Filter is not null) {
 				var existingStr = this.Filter.ToString();
 				if (existingStr.HasValue() && existingStr.Equals(newFilter.ToString()) is false) {
 					this.Filter = newFilter;

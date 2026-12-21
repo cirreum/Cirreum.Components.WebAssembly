@@ -48,7 +48,8 @@ public partial class DataGridColumnFilterEnum<TData> {
 	}
 
 	internal override IFilterStatement GetFilter() {
-		return new FilterStatement<Enum>(this.Column.Field, this.Operation, this._filterValue, null, this.Connector);
+		var value = this.Operation.NumberOfValues > 0 ? this._filterValue : null;
+		return new FilterStatement<Enum>(this.Column.Field, this.Operation, value, null, this.Connector);
 	}
 
 	private List<Enum>? items;

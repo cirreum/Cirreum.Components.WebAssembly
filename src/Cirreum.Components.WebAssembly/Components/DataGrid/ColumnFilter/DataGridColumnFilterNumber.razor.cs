@@ -57,9 +57,11 @@ public partial class DataGridColumnFilterNumber<TData> : DataGridColumnFilterBas
 		}
 	}
 
-	private static string FormatValue(object? value) {
-		return value?.ToString() ?? "";
-	}
+	// The browser's number input reads and writes invariant numbers, whatever the culture.
+	private static string FormatValue(object? value) => value switch {
+		IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
+		_ => value?.ToString() ?? ""
+	};
 
 	internal override IFilterStatement? GetFilter() {
 		if (this.Operation == null || this.Column?.Type == null) {
@@ -73,8 +75,8 @@ public partial class DataGridColumnFilterNumber<TData> : DataGridColumnFilterBas
 				this.Operation,
 				this.FilterValue,
 				this.FilterValue2);
-		} catch (Exception) {
-			// Log error or handle invalid input gracefully
+		} catch (FormatException) {
+			// A value the operation needs is blank or cannot be read: no filter.
 			return null;
 		}
 	}
@@ -114,6 +116,9 @@ public partial class DataGridColumnFilterNumber<TData> : DataGridColumnFilterBas
 
 		var parsedValue1 = ParseValue<T>(value1, operation.NumberOfValues > 0);
 		var parsedValue2 = ParseValue<T>(value2, operation.NumberOfValues > 1);
+		if ((operation.NumberOfValues > 0 && parsedValue1 is null) || (operation.NumberOfValues > 1 && parsedValue2 is null)) {
+			throw new FormatException();
+		}
 
 		if (isNullable) {
 			return new FilterStatement<T?>(field, operation, parsedValue1, parsedValue2, ExpressionBuilder.Common.Connector.And);
@@ -131,9 +136,9 @@ public partial class DataGridColumnFilterNumber<TData> : DataGridColumnFilterBas
 		}
 
 		try {
-			return (T)Convert.ChangeType(value, typeof(T), CultureInfo.InvariantCulture);
-		} catch {
-			return default(T);
+			return (T)Convert.ChangeType(value.Trim(), typeof(T), CultureInfo.InvariantCulture);
+		} catch (Exception e) when (e is FormatException or OverflowException or InvalidCastException) {
+			return null;
 		}
 	}
 

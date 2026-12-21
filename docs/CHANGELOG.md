@@ -37,12 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drags that carry files are taken, and the element has a `drop-files` attribute while files are over it.
 - `FileSelector.PasteTargetId`, an element that takes pasted files for the selector, such as a screenshot pasted into a
   message box. A paste that carries text is left to the element.
+- `DataGridColumnFilterValue`, the filter for `Guid`, `char`, `DateOnly`, `TimeOnly` and `TimeSpan` columns, beside the
+  other column filters.
 - `DialogBody`, `DialogButtons` and `DialogFooter`, for the parts of a dialog. They render the `dialog-body`,
   `dialog-buttons` and `dialog-footer` sections, and keep a `class` you add.
 
 ### Changed
 
 - The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
+- Applying a `DataGrid` filter with a blank value removes the column's filter. A blank number filtered by 0.
 - References `Cirreum.ExpressionBuilder` and `Cirreum.Startup` 2.0.0-preview.1.
 - `FileSelector` calls `OnSelectionFailed` with the names of the files it leaves out: over `MaximumFileSize`, or of a
   type that `Accept` does not allow. Browsers apply `Accept` only to the file dialog, so dropped files were not checked.
@@ -125,6 +128,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `DataGrid` renders under any culture. Its columns threw under a culture that does not write the month first, such as
   en-GB, de-DE, fr-FR or es-MX.
 - A `DataGridColumn` with a `Format` formats its cells with the culture, as its footer does. It used the UI culture.
+- `Guid`, `char`, `DateOnly`, `TimeOnly` and `TimeSpan` columns have a filter. It opened empty. Dates and times use the
+  browser's pickers and start at the column's first and last values.
+- "Is null" and "Is not null" work on a nullable enum column. They threw.
+- A number filter starts with values its input can show under any culture. Under a culture with a decimal comma, such as
+  de-DE, a fractional value was written with a comma and the input showed nothing.
 - Setting a `DataGrid`'s `Data` to null empties it: no rows, no pager, and nothing to page through. The old rows could
   still be reached by paging. Data that comes afterwards starts at the first page.
 - `Average` in a `DataGrid` footer works for every numeric type, and `Sum` for `short`, `byte` and `ulong`. It threw for
