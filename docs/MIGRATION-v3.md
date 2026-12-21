@@ -17,6 +17,7 @@ v3 is the package's move to .NET 11.
 | `ToastContainer(ILogger, IToastService, NavigationManager)` | `ToastContainer(IToastService, NavigationManager)` |
 | `ClickDetectorService(IJSRuntime)` | `ClickDetectorService(IJSRuntime, ILogger<ClickDetectorService>)` |
 | `Action` callbacks on `FileSelector` (`OnSelected`, `OnCanceled`, `OnSelectionFailed`) | `EventCallback`s. Markup is unchanged; code that sets or calls them as delegates changes. |
+| `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset` on `DataGridColumn` | Nothing. They were never used. A date filter starts at the earliest and latest dates in the column. |
 
 ## Migration Walkthrough
 
@@ -42,10 +43,12 @@ v3 is the package's move to .NET 11.
    `PasteTargetId` instead.
 10. **Check `RedirectToUnauthorized` in an application under a sub-path.** `/unauthorized` now means the page under the
     application's base address, not at the root of the site. Give a full address to leave the application.
+11. **Remove `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset` from `DataGridColumn`,** if you set
+    them. They never limited the filter, and Blazor throws when a page sets a parameter that does not exist.
 
 ## What Didn't Change
 
-- The components, their parameters and their appearance.
+- The components, their parameters and their appearance, apart from what is listed above.
 - `IJSAppModule` and the script modules.
 
 ## Downstream Package Impact

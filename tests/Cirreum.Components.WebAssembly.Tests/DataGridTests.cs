@@ -342,6 +342,37 @@ public sealed partial class DataGridTests : ComponentTestContext {
 		RowNames(grid).Should().Equal(Expected(1, 10));
 	}
 
+	[Theory]
+	[InlineData("en-GB")]
+	[InlineData("de-DE")]
+	[InlineData("fr-FR")]
+	[InlineData("es-MX")]
+	public void The_grid_renders_under_any_culture(string culture) {
+		using var _ = new CultureScope(culture, culture);
+
+		var grid = this.RenderPaged(Many);
+
+		RowNames(grid).Should().Equal(Expected(1, 10));
+	}
+
+	[Fact]
+	public void A_formatted_cell_uses_the_culture_of_the_footer() {
+		using var _ = new CultureScope("de-DE", "en-US");
+
+		var grid = this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, Many)
+			.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+			.Add(g => g.ShowFooter, true)
+			.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name"))
+			.AddChildContent<DataGridColumn<Person>>(c => c
+				.Add(x => x.Field, "Age")
+				.Add(x => x.Format, "N1")
+				.Add(x => x.Aggregate, AggregateType.Min)));
+
+		grid.FindAll("tbody tr")[0].QuerySelectorAll("td")[1].TextContent.Trim().Should().Be("21,0");
+		grid.FindAll("tfoot td")[1].TextContent.Trim().Should().Be("21,0");
+	}
+
 	private IRenderedComponent<PeopleGrid> RenderGrid() =>
 		this.Render<PeopleGrid>(p => p.Add(g => g.Data, People));
 

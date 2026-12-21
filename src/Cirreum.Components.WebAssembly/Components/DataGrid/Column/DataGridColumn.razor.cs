@@ -92,7 +92,7 @@ public sealed partial class DataGridColumn<TData> {
 		}
 
 		var formatString = _formatCache.GetOrAdd(this.Format, f => $"{{0:{f}}}");
-		return string.Format(CultureInfo.CurrentUICulture, formatString, value);
+		return string.Format(CultureInfo.CurrentCulture, formatString, value);
 
 	}
 
@@ -594,55 +594,6 @@ public sealed partial class DataGridColumn<TData> {
 	#endregion
 
 	#region Filtering
-
-	/// <summary>
-	/// If the <see cref="Type"/> is a <see cref="DateTimeOffset"/>, specifies
-	/// the minimum date/time allowed when filtering.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: 9-22-1970 11:44:02 +0
-	/// </para>
-	/// </remarks>
-	[Parameter]
-	public DateTimeOffset MinDateTimeOffset { get; set; } = DateTimeOffset.Parse("9-22-1970 11:44:02 +0");
-
-	/// <summary>
-	/// If the <see cref="Type"/> is a <see cref="DateTimeOffset"/>, specifies
-	/// the maximum date/time allowed when filtering.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: 9-22-1970 11:44:02 +0
-	/// </para>
-	/// </remarks>
-	[Parameter]
-	public DateTimeOffset MaxDateTimeOffset { get; set; } = DateTimeOffset.Parse("9-22-2070 11:44:02 +0");
-
-
-	/// <summary>
-	/// If the <see cref="Type"/> is a <see cref="DateTime"/>, specifies
-	/// the minimum date/time allowed when filtering.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: 9-22-1970 11:44:02
-	/// </para>
-	/// </remarks>
-	[Parameter]
-	public DateTime MinDateTime { get; set; } = DateTime.Parse("9-22-1970 11:44:02");
-
-	/// <summary>
-	/// If the <see cref="Type"/> is a <see cref="DateTime"/>, specifies
-	/// the maximum date/time allowed when filtering.
-	/// </summary>
-	/// <remarks>
-	/// <para>
-	/// Default: 9-22-1970 11:44:02
-	/// </para>
-	/// </remarks>
-	[Parameter]
-	public DateTime MaxDateTime { get; set; } = DateTime.Parse("9-22-2070 11:44:02");
 
 	/// <summary>
 	/// Gets or sets the current filter for the column.

@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
 - `FileSelector.OnSelected`, `OnCanceled` and `OnSelectionFailed` are `EventCallback`s, so the page redraws after them
   and their errors reach your `ErrorBoundary`. Markup that passes a method or a lambda is unchanged.
+- `DataGridColumn` no longer has `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset`. Nothing read
+  them. A date filter starts at the earliest and latest dates in the column.
 
 ### Added
 
@@ -115,6 +117,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A static `Dialog` leaves the `DialogOptions` it is given as they were. It set their `Visible`, so a dialog that used the
   same options afterwards opened at once.
 - The README's first dialog example opens and closes. Without `Options` it was drawn in the page and always showing.
+- A `DataGrid` renders under any culture. Its columns threw under a culture that does not write the month first, such as
+  en-GB, de-DE, fr-FR or es-MX.
+- A `DataGridColumn` with a `Format` formats its cells with the culture, as its footer does. It used the UI culture.
 - Enter in `TextSearch` searches once. The search that typing had scheduled ran again afterwards.
 - `FileSelector.Reset` clears the input without an `AnchorId`. It did nothing.
 - A file dropped on a `FileSelector` is taken wherever it lands on the panel. While dragging, the highlight went off and on
