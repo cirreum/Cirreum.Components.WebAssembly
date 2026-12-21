@@ -325,12 +325,18 @@ public sealed partial class DataGridColumn<TData> {
 	/// <summary>
 	/// Gets or sets if this Column is the default Column that is sorted
 	/// </summary>
+	/// <remarks>
+	/// Read when the column is first set up. The user's sort replaces it.
+	/// </remarks>
 	[Parameter]
 	public bool? DefaultSortColumn { get; set; }
 
 	/// <summary>
 	/// Gets or sets if the default sort order is descending.
 	/// </summary>
+	/// <remarks>
+	/// Read when the column is first set up, like <see cref="DefaultSortColumn"/>.
+	/// </remarks>
 	[Parameter]
 	public bool? DefaultSortDescending { get; set; }
 
@@ -516,6 +522,8 @@ public sealed partial class DataGridColumn<TData> {
 	/// Direction of sorting
 	/// </summary>
 	public bool SortDescending { get; private set; }
+
+	private bool _defaultSortApplied;
 
 	/// <summary>
 	/// Sort by this column
@@ -794,12 +802,15 @@ public sealed partial class DataGridColumn<TData> {
 
 		this.ApplyCanSort();
 
-		if (this.DefaultSortDescending.HasValue) {
-			this.SortDescending = this.DefaultSortDescending.Value;
-		}
-
-		if (this.DefaultSortColumn.HasValue && this.IsVisible) {
-			this.SetSortColumn(this.DefaultSortColumn.Value);
+		// The default sort is the first sort only. After that the user's choice stands.
+		if (this._defaultSortApplied is false) {
+			this._defaultSortApplied = true;
+			if (this.DefaultSortDescending.HasValue) {
+				this.SortDescending = this.DefaultSortDescending.Value;
+			}
+			if (this.DefaultSortColumn.HasValue && this.IsVisible) {
+				this.SetSortColumn(this.DefaultSortColumn.Value);
+			}
 		}
 
 		if (this.MinWidth.HasValue && this.MinWidth < width_minimum) {

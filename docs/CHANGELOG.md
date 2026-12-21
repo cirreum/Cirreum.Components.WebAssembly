@@ -125,6 +125,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `DataGrid` renders under any culture. Its columns threw under a culture that does not write the month first, such as
   en-GB, de-DE, fr-FR or es-MX.
 - A `DataGridColumn` with a `Format` formats its cells with the culture, as its footer does. It used the UI culture.
+- `Average` in a `DataGrid` footer works for every numeric type, and `Sum` for `short`, `byte` and `ulong`. It threw for
+  `int`, `long`, `int?` and `double`. Whole numbers add up as `long` and average as `double`; `ulong` and `decimal` as
+  `decimal`. Empty values are left out.
+- The footer's `Min` and `Max`, and the values a number or date filter starts with, work for a nested field such as
+  `Place.Floor`. They were empty.
+- `DefaultSortColumn` and `DefaultSortDescending` set the first sort only. A column with a template applied them again
+  each time the page redrew, so a sort by another column did not stick, and the default column could not go back to
+  ascending.
 - A `DataGrid` whose columns are all hidden says "No columns to display...". It showed empty rows.
 - Enter in `TextSearch` searches once. The search that typing had scheduled ran again afterwards.
 - `FileSelector.Reset` clears the input without an `AnchorId`. It did nothing.

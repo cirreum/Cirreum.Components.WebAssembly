@@ -119,6 +119,37 @@ public sealed partial class DataGridTests : ComponentTestContext {
 	}
 
 	[Fact]
+	public void The_default_sort_column_sorts_the_first_rows() {
+		var grid = this.RenderDefaultSorted(descending: true);
+
+		RowNames(grid).Should().Equal(Expected(16, 25).Reverse());
+	}
+
+	[Fact]
+	public void Sorting_by_another_column_sticks_when_the_default_sort_column_has_a_template() {
+		var grid = this.RenderDefaultSorted(descending: true);
+
+		grid.FindAll("th .sortable")[0].Click();
+		grid.Render(p => p.Add(g => g.Data, Many));
+
+		RowNames(grid).Should().Equal(Expected(1, 10));
+		grid.FindAll("th[aria-sort]").Select(th => th.GetAttribute("aria-sort"))
+			.Should().Equal("ascending", "none");
+	}
+
+	[Fact]
+	public void The_default_sort_column_can_go_back_to_ascending() {
+		var grid = this.RenderDefaultSorted(descending: true);
+
+		grid.FindAll("th .sortable")[1].Click();
+		grid.Render(p => p.Add(g => g.Data, Many));
+
+		RowNames(grid).Should().Equal(Expected(1, 10));
+		grid.FindAll("th[aria-sort]").Select(th => th.GetAttribute("aria-sort"))
+			.Should().Equal("none", "ascending");
+	}
+
+	[Fact]
 	public void The_first_page_shows_the_page_size_and_counts_every_row() {
 		var grid = this.RenderPaged(Many);
 
@@ -446,6 +477,17 @@ public sealed partial class DataGridTests : ComponentTestContext {
 				.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "City"));
 			configure?.Invoke(p);
 		});
+
+	private IRenderedComponent<DataGrid<Person>> RenderDefaultSorted(bool descending) =>
+		this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, Many)
+			.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+			.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name"))
+			.AddChildContent<DataGridColumn<Person>>(c => c
+				.Add(x => x.Field, "Age")
+				.Add(x => x.DefaultSortColumn, true)
+				.Add(x => x.DefaultSortDescending, descending)
+				.Add(x => x.ChildContent, (Person person) => $"<b>{person.Age}</b>")));
 
 	private static List<string> Names(IRenderedComponent<PeopleGrid> grid) =>
 		[.. grid.FindAll("tbody tr")

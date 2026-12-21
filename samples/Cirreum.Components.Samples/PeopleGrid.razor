@@ -1,7 +1,9 @@
 <DataGrid TData="Person" Data="@this.Data" ItemKey="p => p.Id" Title="People" InitialPageSize="10"
 		  OnRowClicked="@this.OnRowClicked">
 	<DataGridColumn TData="Person" Field="Name" />
-	<DataGridColumn TData="Person" Field="Age" />
+	<DataGridColumn TData="Person" Field="Age" DefaultSortColumn="true" DefaultSortDescending="true">
+		<strong>@context.Age</strong>
+	</DataGridColumn>
 	<DataGridColumn TData="Person" Field="City" />
 	<DataGridColumn TData="Person" Field="Joined" />
 	<DataGridDetailTemplate TData="Person">

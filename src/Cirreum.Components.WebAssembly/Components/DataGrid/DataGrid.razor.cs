@@ -10,9 +10,9 @@ using Microsoft.JSInterop;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Reflection;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -1266,76 +1266,59 @@ public partial class DataGrid<TData> {
 		if (string.IsNullOrEmpty(field)) {
 			return string.Empty;
 		}
-		var localField = field;
+		if (aggregate.Value == AggregateType.Count) {
+			return this.VisibleItems.Count;
+		}
 
-		var result = aggregate.Value switch {
-			AggregateType.Count => this.VisibleItems.Count,
-			AggregateType.Min => this.VisibleItems.Min(c => c.GetMemberValue(localField)),
-			AggregateType.Max => this.VisibleItems.Max(c => c.GetMemberValue(localField)),
-			_ => AggregateQueryable(this.VisibleItems.AsQueryable(), localField, aggregate.Value)
+		var values = this.GetValues(field);
+		if (values.Count == 0) {
+			return string.Empty;
+		}
+
+		return aggregate.Value switch {
+			AggregateType.Min => values.Min(),
+			AggregateType.Max => values.Max(),
+			AggregateType.Sum => Sum(values, field),
+			_ => Average(values, field)
 		};
-
-		return result ?? string.Empty;
 	}
 
-	private static object? AggregateQueryable(IQueryable source, string member, AggregateType aggregateType) {
-
-		ArgumentNullException.ThrowIfNull(source);
-
-		ArgumentNullException.ThrowIfNull(member);
-
-		// The most common variant of Queryable.Sum() expects a lambda.
-		// Since we just have a string to a property, we need to create a
-		// lambda from the string in order to pass it to the sum method.
-
-		// Lets create a ((TSource s) => s.Price ). First up, the parameter "s":
-		var parameter = Expression.Parameter(source.ElementType, "s");
-
-		// Followed by accessing the Price property of "s" (s.Price):
-		var property = source.ElementType.GetProperty(member, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
-
-		if (property == null) {
-			return source;
+	// The values of a field on the page, without the empty ones. A field under an empty object is empty.
+	private List<object> GetValues(string field) {
+		var accessor = DelegateCache<TData>.GetPropertyAccessor(field);
+		List<object> values = [];
+		foreach (var item in this.VisibleItems) {
+			object? value;
+			try {
+				value = accessor(item);
+			} catch (NullReferenceException) {
+				value = null;
+			}
+			if (value is not null) {
+				values.Add(value);
+			}
 		}
-
-		var getter = Expression.MakeMemberAccess(parameter, property);
-
-		// And finally, we create a lambda from that. First specifying on what
-		// to execute when the lambda is called, and finally the parameters of the lambda.
-		Expression selector = Expression.Lambda(getter, parameter);
-
-		try {
-			// There are a lot of Queryable.Sum() overloads with different
-			// return types  (double, int, decimal, double?, int?, etc...).
-			// We're going to find one that matches the type of our property.
-			var aggregateMethod = typeof(Queryable).GetMethods().First(
-				m => m.Name == aggregateType.ToString()
-					 && m.ReturnType == property.PropertyType
-					 && m.IsGenericMethod);
-
-			// Now that we have the correct method, we need to know how to call the method.
-			// Note that the Queryable.Sum<TSource>(source, selector) has a generic type,
-			// which we haven't resolved yet. Good thing is that we can use copy the one from
-			// our initial source expression.
-			var genericAggregateMethod = aggregateMethod.MakeGenericMethod([source.ElementType]);
-
-			// TSource, source and selector are now all resolved. We now know how to call
-			// the sum-method. We're not going to call it here, we just express how we're going
-			// call it.
-			var callExpression = Expression.Call(
-				null,
-				genericAggregateMethod,
-				[source.Expression, Expression.Quote(selector)]);
-
-			// Pass it down to the query provider. This can be a simple LinqToObject-datasource,
-			// but also a more complex datasource (such as LinqToSql). Anyway, it knows what to
-			// do.
-			return source.Provider.Execute(callExpression);
-
-		} catch (Exception) {
-			throw new InvalidOperationException($"The {aggregateType} aggregation cannot be used for {member} field. The {member} field must be in numeric data type to perform this operation.");
-		}
+		return values;
 	}
+
+	private static object Sum(List<object> values, string field) => values[0] switch {
+		decimal => values.Sum(v => (decimal)v),
+		double or float => values.Sum(v => Convert.ToDouble(v, CultureInfo.InvariantCulture)),
+		ulong => values.Sum(v => (decimal)(ulong)v),
+		sbyte or byte or short or ushort or int or uint or long => values.Sum(v => Convert.ToInt64(v, CultureInfo.InvariantCulture)),
+		_ => throw NotNumeric(AggregateType.Sum, field)
+	};
+
+	private static object Average(List<object> values, string field) => values[0] switch {
+		decimal => values.Average(v => (decimal)v),
+		ulong => values.Average(v => (decimal)(ulong)v),
+		double or float or sbyte or byte or short or ushort or int or uint or long =>
+			values.Average(v => Convert.ToDouble(v, CultureInfo.InvariantCulture)),
+		_ => throw NotNumeric(AggregateType.Average, field)
+	};
+
+	private static InvalidOperationException NotNumeric(AggregateType aggregate, string field) =>
+		new($"The {aggregate} aggregation cannot be used for the {field} field. The field must be numeric.");
 
 	internal object? GetColumnMinValue(string field) {
 		if (this.VisibleItems.Count == 0) {
@@ -1344,8 +1327,8 @@ public partial class DataGrid<TData> {
 		if (string.IsNullOrEmpty(field)) {
 			return null;
 		}
-		var localField = field;
-		return this.VisibleItems.Min(c => c.GetMemberValue(localField));
+		var values = this.GetValues(field);
+		return values.Count == 0 ? null : values.Min();
 	}
 
 	internal object? GetColumnMaxValue(string field) {
@@ -1355,8 +1338,8 @@ public partial class DataGrid<TData> {
 		if (string.IsNullOrEmpty(field)) {
 			return null;
 		}
-		var localField = field;
-		return this.VisibleItems.Max(c => c.GetMemberValue(localField));
+		var values = this.GetValues(field);
+		return values.Count == 0 ? null : values.Max();
 	}
 
 	#endregion
