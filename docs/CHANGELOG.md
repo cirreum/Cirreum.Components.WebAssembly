@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ToastContainer` no longer takes a logger, and `ClickDetectorService` does.
 - `FileSelector.OnSelected`, `OnCanceled` and `OnSelectionFailed` are `EventCallback`s, so the page redraws after them
   and their errors reach your `ErrorBoundary`. Markup that passes a method or a lambda is unchanged.
+- The package no longer references `Cirreum.Storage.Browser`, and no component needs an `ISessionStorageService`. The
+  `DataGrid` kept its open rows there. An application that uses the storage itself references it directly.
 - `DataGridColumn` no longer has `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset`. Nothing read
   them. A date filter starts at the earliest and latest dates in the column.
 
@@ -41,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
-- References `Cirreum.ExpressionBuilder`, `Cirreum.Storage.Browser` and `Cirreum.Startup` 2.0.0-preview.1.
+- References `Cirreum.ExpressionBuilder` and `Cirreum.Startup` 2.0.0-preview.1.
 - `FileSelector` calls `OnSelectionFailed` with the names of the files it leaves out: over `MaximumFileSize`, or of a
   type that `Accept` does not allow. Browsers apply `Accept` only to the file dialog, so dropped files were not checked.
   When no file is left it no longer calls `OnSelected` with an empty list, and it clears the input.
@@ -52,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A scrollable dialog leaves `0.5rem` at the bottom on screens narrower than 576px, and keeps `4rem` at the top, clear of
   the app's header. A centred one now starts at the top margin when the margins differ. Its height is the part of the
   window the user sees (`100dvh`), so on a phone the browser's toolbar no longer hides its bottom.
+- A `DataGrid` keeps a row's details open by its `ItemKey`. New data with the same rows, a sort, a search or a filter
+  leaves them open while the row stays on the page. They closed on every change of data, and an open row moved to another
+  item when the rows were sorted. Changing page still closes them.
 - An inline `Dialog` shows and hides when `Visible` changes, and follows a change to `Title`, `TitleIcon`, `Width` and
   `Size`. Changes to `Visible` were ignored. The same value again, as when the page redraws, leaves the dialog as the user
   left it.
@@ -120,6 +125,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `DataGrid` renders under any culture. Its columns threw under a culture that does not write the month first, such as
   en-GB, de-DE, fr-FR or es-MX.
 - A `DataGridColumn` with a `Format` formats its cells with the culture, as its footer does. It used the UI culture.
+- A `DataGrid` whose columns are all hidden says "No columns to display...". It showed empty rows.
 - Enter in `TextSearch` searches once. The search that typing had scheduled ran again afterwards.
 - `FileSelector.Reset` clears the input without an `AnchorId`. It did nothing.
 - A file dropped on a `FileSelector` is taken wherever it lands on the panel. While dragging, the highlight went off and on

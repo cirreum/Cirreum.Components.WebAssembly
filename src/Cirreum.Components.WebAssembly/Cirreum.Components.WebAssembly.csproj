@@ -23,7 +23,6 @@
 	
 		<!-- Cirreum Packages -->
 		<PackageReference Include="Cirreum.ExpressionBuilder" Version="2.0.0-preview.1" />
-		<PackageReference Include="Cirreum.Storage.Browser" Version="2.0.0-preview.1" />
 		<PackageReference Include="Cirreum.Startup" Version="2.0.0-preview.1" />
 	
 	</ItemGroup>

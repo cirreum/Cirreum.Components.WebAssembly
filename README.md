@@ -87,8 +87,8 @@ loads the scripts the components need. Go on to step 2.
 **Without it**, the host has to supply what the runtime would:
 
 - The component services: `builder.Services.AddCoreComponents()`.
-- An `IJSAppModule` (in `Cirreum.Components.Interop`), and an `ISessionStorageService` (in `Cirreum.Storage`). Call
-  `IJSAppModule.InitializeAsync()` before the first component renders.
+- An `IJSAppModule` (in `Cirreum.Components.Interop`). Call `IJSAppModule.InitializeAsync()` before the first component
+  renders.
 - The click detector: register `ClickDetectorService` as `IClickDetectorService`, and call its `InitializeAsync()` at
   startup, as for the module.
 - `IBreakpointMonitor`, if you use it: register `DefaultBreakpointMonitor` and start it the same way.

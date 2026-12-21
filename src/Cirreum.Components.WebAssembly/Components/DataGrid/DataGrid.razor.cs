@@ -4,7 +4,6 @@ using Cirreum.Components.Interop;
 using Cirreum.ExpressionBuilder;
 using Cirreum.ExpressionBuilder.Resources;
 using Cirreum.Extensions;
-using Cirreum.Storage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -73,9 +72,6 @@ public partial class DataGrid<TData> {
 	}
 
 	#region Services
-
-	[Inject]
-	private ISessionStorageService Storage { get; set; } = default!;
 
 	[Inject]
 	private IJSAppModule JSApp { get; set; } = default!;
@@ -441,36 +437,15 @@ public partial class DataGrid<TData> {
 	[Parameter]
 	public Action<TData>? OnRowDoubleClicked { get; set; }
 
-	private readonly Dictionary<string, bool> _rowStates = [];
-	private bool _statesLoaded;
-	private string _stateVersion = string.Empty; // Track when to reload
-	private int versionIndex = int.MinValue;
-	private string CalculateStateVersion() {
-		// Create a version string based on what would invalidate our cache
-		return $"{this.ID}-{this.versionIndex}";
-	}
-	private async Task LoadRowStates() {
-		if (this._statesLoaded) {
-			return;
-		}
+	// The rows whose details are open, by ItemKey.
+	private readonly HashSet<object> _openRows = [];
 
-		try {
-			this._statesLoaded = false;
-			this._rowStates.Clear();
+	private bool IsRowOpen(TData item) => this._openRows.Contains(this.ItemKey(item));
 
-			if (this.VisibleItems == null) {
-				return;
-			}
-
-			var rowIndex = 0;
-			foreach (var item in this.VisibleItems) {
-				var toggleStateKey = $"{this.ID}-{this.DetailsPrefix}-{rowIndex}";
-				this._rowStates[toggleStateKey] = await this.Storage.ContainsKeyAsync(toggleStateKey) &&
-										   await this.Storage.GetItemAsync<bool>(toggleStateKey);
-				rowIndex++;
-			}
-		} finally {
-			this._statesLoaded = true;
+	// Rows that are no longer on the page close.
+	private void KeepOpenRowsOnPage() {
+		if (this._openRows.Count > 0) {
+			this._openRows.IntersectWith(this.VisibleItems.Select(this.ItemKey));
 		}
 	}
 
@@ -514,7 +489,7 @@ public partial class DataGrid<TData> {
 		if (eventArgs.Detail == 2) {
 			var changedState = false;
 			try {
-				changedState = await this.ToggleRowDetailAsync(rowIndex);
+				changedState = this.ToggleRowDetail(rowData);
 				if (this.SetCurrentRow(rowIndex)) {
 					changedState = true;
 					this.RunAfterRender(this.FocusRow);
@@ -550,23 +525,15 @@ public partial class DataGrid<TData> {
 		}
 
 	}
-	private async Task<bool> ToggleRowDetailAsync(int rowIndex) {
-		if (this._detailTemplate != null) {
-			var toggleStateKey = $"{this.ID}-{this.DetailsPrefix}-{rowIndex}";
-			if (_rowStates.TryGetValue(toggleStateKey, out var isOpen)) {
-				try {
-					await this.Storage.SetItemAsync(toggleStateKey, !isOpen);
-					_rowStates[toggleStateKey] = !isOpen;
-					return true;
-				} catch {
-				}
-			} else {
-				await this.Storage.SetItemAsync(toggleStateKey, true);
-				_rowStates[toggleStateKey] = true;
-				return true;
-			}
+	private bool ToggleRowDetail(TData item) {
+		if (this._detailTemplate is null) {
+			return false;
 		}
-		return false;
+		var key = this.ItemKey(item);
+		if (this._openRows.Remove(key) is false) {
+			this._openRows.Add(key);
+		}
+		return true;
 	}
 
 	private TData? lastSelectedItem;
@@ -1158,9 +1125,9 @@ public partial class DataGrid<TData> {
 		// if not IsPageable or PageSize is zero, we return all rows
 		if ((this.IsPageable is false || this.PageSize < 1) && this.Page != value) {
 			this.currentRowIndex = -1;
-			_ = this.ResetDetailsStateAsync();
 
 			this.VisibleItems = [.. this._dataSource];
+			this.KeepOpenRowsOnPage();
 
 			this.Page = 1;
 			this.PageFirstItem = 1;
@@ -1180,14 +1147,13 @@ public partial class DataGrid<TData> {
 				value = this.TotalPages;
 			}
 
-			_ = this.ResetDetailsStateAsync();
-
 			var pageIndex = value - 1;
 			var pageLastItem = (pageIndex * this.PageSize) + this.PageSize;
 
 			this.VisibleItems = [.. this._dataSource
 				.Skip(pageIndex * this.PageSize)
 				.Take(this.PageSize)];
+			this.KeepOpenRowsOnPage();
 
 			this.Page = value;
 			this.PageFirstItem = (pageIndex * this.PageSize) + 1;
@@ -1435,24 +1401,6 @@ public partial class DataGrid<TData> {
 		this._detailTemplate = detailTemplate.ChildContent;
 	}
 	private RenderFragment<TData>? _detailTemplate;
-
-	private readonly string DetailsPrefix = "details";
-	private async Task ResetDetailsStateAsync() {
-
-		var prefix = $"{this.ID}-{this.DetailsPrefix}-";
-		var keysToRemove = new List<string>();
-
-		foreach (var key in this._rowStates.Keys.Where(k => k.StartsWith(prefix))) {
-			keysToRemove.Add(key);
-		}
-
-		this._rowStates.Clear();
-		this.versionIndex++;
-		if (keysToRemove.Count > 0) {
-			await this.Storage.RemoveItemsAsync(keysToRemove);
-		}
-
-	}
 
 	/// <summary>
 	/// Set the template to use for a row context menu
@@ -1838,7 +1786,6 @@ public partial class DataGrid<TData> {
 	bool isLoaded = false;
 	private void Load() {
 
-		this.versionIndex++;
 		this.isLoaded = true;
 
 		var newDataSource = this.QueryableData ?? (object?)this.Data;
@@ -2065,17 +2012,6 @@ public partial class DataGrid<TData> {
 
 	}
 
-	protected override bool ShouldRender() {
-		if (this.isLoaded && !this._statesLoaded) {
-			// Trigger async load if not loaded
-			_ = this.LoadRowStates()
-				.ContinueWith(t => {
-					this.Update();
-				});
-			return false; // Skip this render
-		}
-		return true;
-	}
 	public override async Task SetParametersAsync(ParameterView parameters) {
 
 		// SelectionType changed
@@ -2138,14 +2074,6 @@ public partial class DataGrid<TData> {
 		}
 
 	}
-	protected override async Task OnParametersSetAsync() {
-		// Check if we need to reload states
-		var newVersion = this.CalculateStateVersion();
-		if (newVersion != this._stateVersion) {
-			await this.LoadRowStates();
-			this._stateVersion = newVersion;
-		}
-	}
 	protected override async Task OnAfterRenderAsync(bool firstRender) {
 		await base.OnAfterRenderAsync(firstRender);
 		if (firstRender) {
@@ -2175,9 +2103,6 @@ public partial class DataGrid<TData> {
 
 	}
 
-	protected override async ValueTask DisposeAsyncCore() {
-		await this.ResetDetailsStateAsync();
-	}
 	protected override void Dispose(bool disposing) {
 		if (disposing) {
 			if (module != null) {

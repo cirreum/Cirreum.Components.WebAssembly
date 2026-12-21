@@ -157,7 +157,7 @@
 		var hasDetails = _detailTemplate is not null;
 
 		// do we have columns yet...
-		if (VisibleItems.Count > 0 && VisibleColumnCount == 0 && (hasDetails && !_statesLoaded)) {
+		if (VisibleItems.Count > 0 && VisibleColumnCount == 0) {
 			if (IsLoading is false && IsBusy is false) {
 				<tr role="row">
 					<td colspan="1">
@@ -184,8 +184,7 @@
 		var rowIndex = itemRowIndex;
 		var rowId = $"row-{rowIndex}-{rowItem!.GetHashCode()}";
 
-		var toggleStateKey = $"{ID}-{DetailsPrefix}-{rowIndex}";
-		var isOpen = _rowStates.GetValueOrDefault(toggleStateKey);
+		var isOpen = hasDetails && IsRowOpen(rowItem);
 
 		var isSelected = SelectedItems is not null && SelectedItems.Contains(rowItem);
 
@@ -206,7 +205,7 @@
 			aria-selected="@ariaSelected"
 			class="@rowClass">
 			@if (hasDetails) {
-				RenderDetailRowToggle(__builder, rowIndex, isOpen);
+				RenderDetailRowToggle(__builder, rowItem, isOpen);
 			}
 			@foreach (var column in columns) {
 				@column.CellContent(rowItem)
@@ -217,7 +216,7 @@
 		}
 
 	}
-	private void RenderDetailRowToggle(RenderTreeBuilder __builder, int rowIndex, bool isOpen) {
+	private void RenderDetailRowToggle(RenderTreeBuilder __builder, TData rowItem, bool isOpen) {
 		var localIsOpen = isOpen;
 		var ariaExpanded = localIsOpen.ToAttributeValue();
 		var title = localIsOpen ? "Hide details..." : "Show details...";
@@ -226,7 +225,7 @@
 					class="btn btn-link p-0 border-0 rounded-0 lh-1"
 					title="@title"
 					aria-expanded="@ariaExpanded"
-					@onclick="@(async () => await ToggleRowDetailAsync(rowIndex))" @onclick:stopPropagation>
+					@onclick="@(() => ToggleRowDetail(rowItem))" @onclick:stopPropagation>
 				@if (localIsOpen) {
 					<i class="bi bi-dash-square" aria-hidden="true"></i>
 				} else {

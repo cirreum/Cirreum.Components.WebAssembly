@@ -57,6 +57,53 @@ public sealed partial class DataGridTests : ComponentTestContext {
 		grid.FindAll("p.detail").Should().BeEmpty();
 	}
 
+	[Fact]
+	public void An_open_row_stays_open_when_new_data_has_the_same_rows() {
+		var grid = this.RenderGrid();
+		grid.Find(".row-detail-toggle-cell button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, People.ToList()));
+
+		grid.FindAll("p.detail").Select(p => p.TextContent).Should().Equal("Ben");
+	}
+
+	[Fact]
+	public void An_open_row_stays_with_its_item_when_the_rows_are_sorted() {
+		var grid = this.RenderGrid();
+		grid.Find(".row-detail-toggle-cell button").Click();
+
+		grid.FindAll("th .sortable")[0].Click();
+
+		grid.FindAll("p.detail").Select(p => p.TextContent).Should().Equal("Ben");
+		grid.Find("tr.row-detail").PreviousElementSibling!.TextContent.Should().Contain("Ben");
+	}
+
+	[Fact]
+	public void An_open_row_whose_item_leaves_the_data_is_closed_when_it_comes_back() {
+		var grid = this.RenderGrid();
+		grid.Find(".row-detail-toggle-cell button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, People.Skip(1).ToList()));
+		grid.Render(p => p.Add(g => g.Data, People.ToList()));
+
+		grid.FindAll("p.detail").Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Changing_page_closes_the_open_rows() {
+		var grid = this.RenderPaged(Many, p => p
+			.AddChildContent<DataGridDetailTemplate<Person>>(t => t
+				.Add(d => d.ChildContent, (Person person) => $"<p class=\"detail\">{person.Name}</p>")));
+		grid.Find(".row-detail-toggle-cell button").Click();
+		var opened = grid.FindAll("p.detail").Count;
+
+		grid.Find("li.next button").Click();
+		grid.Find("li.previous button").Click();
+
+		opened.Should().Be(1);
+		grid.FindAll("p.detail").Should().BeEmpty();
+	}
+
 	[Theory]
 	[InlineData("NotEqualTo")]
 	[InlineData("DoesNotContain")]
@@ -290,6 +337,18 @@ public sealed partial class DataGridTests : ComponentTestContext {
 
 		grid.FindAll("thead th").Should().ContainSingle();
 		grid.FindAll("tbody tr")[0].QuerySelectorAll("td").Should().ContainSingle();
+	}
+
+	[Fact]
+	public void A_grid_whose_columns_are_all_hidden_says_so() {
+		var grid = this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, Many)
+			.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+			.AddChildContent<DataGridColumn<Person>>(c => c
+				.Add(x => x.Field, "Name")
+				.Add(x => x.Visible, false)));
+
+		grid.Find("tbody").TextContent.Trim().Should().Be("No columns to display...");
 	}
 
 	[Theory]

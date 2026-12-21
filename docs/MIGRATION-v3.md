@@ -17,6 +17,7 @@ v3 is the package's move to .NET 11.
 | `ToastContainer(ILogger, IToastService, NavigationManager)` | `ToastContainer(IToastService, NavigationManager)` |
 | `ClickDetectorService(IJSRuntime)` | `ClickDetectorService(IJSRuntime, ILogger<ClickDetectorService>)` |
 | `Action` callbacks on `FileSelector` (`OnSelected`, `OnCanceled`, `OnSelectionFailed`) | `EventCallback`s. Markup is unchanged; code that sets or calls them as delegates changes. |
+| `Cirreum.Storage.Browser`, which came with this package | A reference of your own, if your code uses it. The components no longer need an `ISessionStorageService`. |
 | `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset` on `DataGridColumn` | Nothing. They were never used. A date filter starts at the earliest and latest dates in the column. |
 
 ## Migration Walkthrough
@@ -45,6 +46,10 @@ v3 is the package's move to .NET 11.
     application's base address, not at the root of the site. Give a full address to leave the application.
 11. **Remove `MinDateTime`, `MaxDateTime`, `MinDateTimeOffset` and `MaxDateTimeOffset` from `DataGridColumn`,** if you set
     them. They never limited the filter, and Blazor throws when a page sets a parameter that does not exist.
+12. **Reference `Cirreum.Storage.Browser` yourself** if your code uses it and got it through this package. A host without
+    `Cirreum.Runtime.Wasm` can stop registering an `ISessionStorageService` for the components.
+13. **Give a `DataGrid` with details an `ItemKey`** if its rows are rebuilt for each load. Open rows are now kept by
+    `ItemKey`, which is the item itself by default, so a new copy of a row counts as another row.
 
 ## What Didn't Change
 
@@ -55,8 +60,8 @@ v3 is the package's move to .NET 11.
 
 Every package and application that references `Cirreum.Components.WebAssembly` moves to `net11.0`.
 
-`Cirreum.ExpressionBuilder` and `Cirreum.Storage.Browser` come with it at 2.0. Code that uses them directly follows their
-own migration guides.
+`Cirreum.ExpressionBuilder` comes with it at 2.0. Code that uses it directly follows its own migration guide.
+`Cirreum.Storage.Browser` no longer comes with it.
 
 ## See also
 

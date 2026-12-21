@@ -2,7 +2,6 @@ namespace Cirreum.Components.Tests;
 
 using Cirreum.Components.Interop;
 using Cirreum.Extensions;
-using Cirreum.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
@@ -22,7 +21,6 @@ public abstract class ComponentTestContext : BunitContext {
 		this.Services.AddCoreComponents();
 		this.Services.AddSingleton(this.JSApp);
 		this.Services.AddSingleton(this.ClickDetector);
-		this.Services.AddSingleton(Substitute.For<ISessionStorageService>());
 	}
 
 	/// <summary>The application-wide interop.</summary>

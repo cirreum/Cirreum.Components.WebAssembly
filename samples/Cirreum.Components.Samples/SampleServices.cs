@@ -3,7 +3,6 @@ namespace Cirreum.Components.Samples;
 using Cirreum.Components.Interop;
 using Cirreum.Extensions;
 using Cirreum.Startup;
-using Cirreum.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 public static class SampleServices {
@@ -18,8 +17,7 @@ public static class SampleServices {
 			.AddScoped<IJSAppModule, JSAppModule>()
 			.AddScoped<ClickDetectorService>()
 			.AddScoped<IClickDetectorService>(sp => sp.GetRequiredService<ClickDetectorService>())
-			.AddScoped<IAutoInitialize>(sp => sp.GetRequiredService<ClickDetectorService>())
-			.AddScoped<ISessionStorageService, SampleSessionStorage>();
+			.AddScoped<IAutoInitialize>(sp => sp.GetRequiredService<ClickDetectorService>());
 
 	}
 

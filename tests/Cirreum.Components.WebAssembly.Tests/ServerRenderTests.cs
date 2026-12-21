@@ -2,7 +2,6 @@ namespace Cirreum.Components.Tests;
 
 using Cirreum.Components.Interop;
 using Cirreum.Extensions;
-using Cirreum.Storage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,7 +58,6 @@ public sealed class ServerRenderTests {
 		services.AddSingleton(DispatchProxy.Create<IJSRuntime, NoBrowser>());
 		services.AddSingleton<NavigationManager, ServerNavigationManager>();
 		services.AddSingleton(Substitute.For<IClickDetectorService>());
-		services.AddSingleton(Substitute.For<ISessionStorageService>());
 
 		await using var provider = services.BuildServiceProvider();
 		await using var renderer = new HtmlRenderer(provider, NullLoggerFactory.Instance);
