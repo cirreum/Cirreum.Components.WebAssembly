@@ -1,8 +1,18 @@
 namespace Cirreum.Components.Tests;
 
-public sealed class DataGridTests : ComponentTestContext {
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Components.Web;
+
+/// <summary>
+/// What the grid does today that has to keep working while it is fixed step by step.
+/// </summary>
+public sealed partial class DataGridTests : ComponentTestContext {
 
 	private static readonly List<Person> People = [new(1, "Ben", 30, "Oslo"), new(2, "Ann", 50), new(3, "Cat", 40, "Rome")];
+
+	private static readonly List<Person> Many = [
+		.. Enumerable.Range(1, 25).Select(i => new Person(i, $"P{i:00}", 20 + i, i % 2 == 0 ? "Oslo" : "Rome"))
+	];
 
 	[Fact]
 	public void Rows_are_shown_in_the_order_of_the_data() {
@@ -35,6 +45,18 @@ public sealed class DataGridTests : ComponentTestContext {
 		grid.Find("p.detail").TextContent.Should().Be("Ben");
 	}
 
+	[Fact]
+	public void The_detail_button_opens_and_closes_a_row() {
+		var grid = this.RenderGrid();
+
+		grid.Find(".row-detail-toggle-cell button").Click();
+		var opened = grid.FindAll("p.detail").Select(p => p.TextContent).ToList();
+		grid.Find(".row-detail-toggle-cell button").Click();
+
+		opened.Should().Equal("Ben");
+		grid.FindAll("p.detail").Should().BeEmpty();
+	}
+
 	[Theory]
 	[InlineData("NotEqualTo")]
 	[InlineData("DoesNotContain")]
@@ -49,11 +71,314 @@ public sealed class DataGridTests : ComponentTestContext {
 		Names(grid).Should().Equal("Ann", "Cat");
 	}
 
+	[Fact]
+	public void The_first_page_shows_the_page_size_and_counts_every_row() {
+		var grid = this.RenderPaged(Many);
+
+		RowNames(grid).Should().Equal(Expected(1, 10));
+		PageSummary(grid).Should().Be("Showing1-10of25items");
+	}
+
+	[Fact]
+	public void Next_and_a_page_number_show_their_rows() {
+		var grid = this.RenderPaged(Many);
+
+		grid.Find("li.next button").Click();
+		var second = RowNames(grid);
+		grid.Find("li[title='Page 3'] button").Click();
+
+		second.Should().Equal(Expected(11, 20));
+		RowNames(grid).Should().Equal(Expected(21, 25));
+		PageSummary(grid).Should().Be("Showing21-25of25items");
+		grid.Find("li.next button").HasAttribute("disabled").Should().BeTrue();
+	}
+
+	[Fact]
+	public void Previous_is_disabled_on_the_first_page() {
+		var grid = this.RenderPaged(Many);
+
+		grid.Find("li.previous button").HasAttribute("disabled").Should().BeTrue();
+	}
+
+	[Fact]
+	public async Task SetPage_shows_that_page() {
+		var grid = this.RenderPaged(Many);
+
+		await grid.InvokeAsync(() => grid.Instance.SetPage(3));
+
+		grid.Instance.Page.Should().Be(3);
+		RowNames(grid).Should().Equal(Expected(21, 25));
+	}
+
+	[Fact]
+	public void Choosing_a_page_size_shows_that_many_rows() {
+		var grid = this.RenderPaged(Many);
+
+		grid.FindAll(".datagrid-footer .dropdown-item").Single(b => b.TextContent.Trim() == "25").Click();
+
+		RowNames(grid).Should().Equal(Expected(1, 25));
+		grid.Instance.PageSize.Should().Be(25);
+	}
+
+	[Fact]
+	public void A_grid_that_is_not_pageable_shows_every_row_and_no_pager() {
+		var grid = this.RenderPaged(Many, p => p.Add(g => g.Pageable, false));
+
+		RowNames(grid).Should().HaveCount(25);
+		grid.FindAll(".datagrid-footer").Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Sorting_orders_every_page_not_only_the_one_shown() {
+		var grid = this.RenderPaged(Many);
+
+		grid.FindAll("th .sortable")[1].Click();
+		grid.FindAll("th .sortable")[1].Click();
+
+		RowNames(grid).Should().Equal(Expected(16, 25).Reverse());
+	}
+
+	[Fact]
+	public void Searching_keeps_the_rows_that_contain_the_text_and_clearing_brings_back_the_rest() {
+		var grid = this.RenderPaged(Many);
+
+		Search(grid, "P2");
+		grid.WaitForAssertion(() => RowNames(grid).Should().Equal(Expected(20, 25)));
+		var found = PageSummary(grid);
+		Search(grid, "");
+
+		found.Should().Be("Showing1-6of6items");
+		grid.WaitForAssertion(() => RowNames(grid).Should().Equal(Expected(1, 10)));
+	}
+
+	[Fact]
+	public void A_click_selects_one_row_in_single_selection() {
+		List<Person> selected = [];
+		List<List<Person>> raised = [];
+		var grid = this.RenderPaged(Many, p => p
+			.Add(g => g.SelectionType, SelectionType.Single)
+			.Add(g => g.SelectedItems, selected)
+			.Add(g => g.SelectedItemsChanged, (List<Person> items) => raised.Add([.. items])));
+
+		ClickRow(grid, 1);
+		ClickRow(grid, 2);
+
+		selected.Select(p => p.Name).Should().Equal("P03");
+		raised.Select(items => items.Single().Name).Should().Equal("P02", "P03");
+		grid.FindAll("tbody tr.table-active").Should().ContainSingle()
+			.Which.GetAttribute("aria-selected").Should().Be("true");
+	}
+
+	[Fact]
+	public void Control_click_unselects_the_selected_row_in_single_selection() {
+		List<Person> selected = [];
+		var grid = this.RenderPaged(Many, p => p
+			.Add(g => g.SelectionType, SelectionType.Single)
+			.Add(g => g.SelectedItems, selected));
+
+		ClickRow(grid, 1);
+		ClickRow(grid, 1, ctrl: true);
+
+		selected.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void Shift_click_selects_a_range_and_control_click_adds_a_row_in_multiple_selection() {
+		List<Person> selected = [];
+		var grid = this.RenderPaged(Many, p => p
+			.Add(g => g.SelectionType, SelectionType.Multiple)
+			.Add(g => g.SelectedItems, selected));
+
+		ClickRow(grid, 0);
+		ClickRow(grid, 2, shift: true);
+		ClickRow(grid, 4, ctrl: true);
+
+		selected.Select(p => p.Name).Should().Equal("P01", "P02", "P03", "P05");
+		grid.FindAll("tbody tr.table-active").Should().HaveCount(4);
+	}
+
+	[Fact]
+	public void A_click_selects_nothing_without_a_selection_type() {
+		List<Person> selected = [];
+		var grid = this.RenderPaged(Many, p => p.Add(g => g.SelectedItems, selected));
+
+		ClickRow(grid, 0);
+
+		selected.Should().BeEmpty();
+		grid.FindAll("tbody tr.table-active").Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task SelectAll_selects_the_rows_on_the_page_and_UnselectAll_clears_them() {
+		List<Person> selected = [];
+		var grid = this.RenderPaged(Many, p => p
+			.Add(g => g.SelectionType, SelectionType.Multiple)
+			.Add(g => g.SelectedItems, selected));
+
+		await grid.InvokeAsync(grid.Instance.SelectAll);
+		var all = selected.Select(p => p.Name).ToList();
+		await grid.InvokeAsync(grid.Instance.UnselectAll);
+
+		all.Should().Equal(Expected(1, 10));
+		selected.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void A_click_and_a_double_click_reach_the_row_handlers() {
+		List<string> clicked = [];
+		List<string> doubleClicked = [];
+		var grid = this.RenderPaged(Many, p => p
+			.Add(g => g.OnRowClicked, (Person person) => clicked.Add(person.Name))
+			.Add(g => g.OnRowDoubleClicked, (Person person) => doubleClicked.Add(person.Name)));
+
+		ClickRow(grid, 1);
+		grid.FindAll("tbody tr")[3].Click(new MouseEventArgs { Detail = 2 });
+
+		clicked.Should().Equal("P02");
+		doubleClicked.Should().Equal("P04");
+	}
+
+	[Fact]
+	public void A_double_click_opens_the_row_details() {
+		var grid = this.RenderGrid();
+
+		grid.FindAll("tbody tr")[1].Click(new MouseEventArgs { Detail = 2 });
+
+		grid.Find("p.detail").TextContent.Should().Be("Ann");
+	}
+
+	[Fact]
+	public void An_empty_list_shows_the_empty_message_or_the_template() {
+		var plain = this.RenderPaged([]);
+		var templated = this.RenderPaged([], p => p
+			.AddChildContent<DataGridEmptyDataTemplate<Person>>(t => t.AddChildContent("Nobody yet")));
+
+		plain.Find("tbody").TextContent.Trim().Should().Be("No records to display");
+		templated.Find("tbody").TextContent.Trim().Should().Be("Nobody yet");
+	}
+
+	[Fact]
+	public void While_loading_the_grid_shows_the_loading_template_and_then_the_rows() {
+		var grid = this.RenderPaged(Many, p => p.Add(g => g.IsLoading, true));
+
+		var loading = grid.FindAll(".loading-template").Count;
+		var rowsWhileLoading = RowNames(grid).Count;
+		grid.Render(p => p.Add(g => g.IsLoading, false));
+
+		loading.Should().Be(1);
+		rowsWhileLoading.Should().Be(0);
+		grid.FindAll(".loading-template").Should().BeEmpty();
+		RowNames(grid).Should().Equal(Expected(1, 10));
+	}
+
+	[Fact]
+	public void The_title_is_shown() {
+		var grid = this.RenderPaged(Many, p => p.Add(g => g.Title, "People"));
+
+		grid.Find(".datagrid-title-default").TextContent.Should().Be("People");
+	}
+
+	[Fact]
+	public void A_column_that_is_not_visible_has_no_header_and_no_cells() {
+		var grid = this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, Many)
+			.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+			.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name"))
+			.AddChildContent<DataGridColumn<Person>>(c => c
+				.Add(x => x.Field, "City")
+				.Add(x => x.Visible, false)));
+
+		grid.FindAll("thead th").Should().ContainSingle();
+		grid.FindAll("tbody tr")[0].QuerySelectorAll("td").Should().ContainSingle();
+	}
+
+	[Theory]
+	[InlineData(AggregateType.Count, "10")]
+	[InlineData(AggregateType.Sum, "255")]
+	[InlineData(AggregateType.Min, "21")]
+	[InlineData(AggregateType.Max, "30")]
+	public void The_footer_totals_the_rows_on_the_page(AggregateType aggregate, string expected) {
+		var grid = this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, Many)
+			.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+			.Add(g => g.ShowFooter, true)
+			.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name"))
+			.AddChildContent<DataGridColumn<Person>>(c => c
+				.Add(x => x.Field, "Age")
+				.Add(x => x.Aggregate, aggregate)));
+
+		grid.FindAll("tfoot td")[1].TextContent.Trim().Should().Be(expected);
+	}
+
+	[Fact]
+	public void New_data_replaces_the_rows_and_the_count() {
+		var grid = this.RenderPaged(Many);
+
+		grid.Render(p => p.Add(g => g.Data, Many.Take(3).ToList()));
+
+		RowNames(grid).Should().Equal(Expected(1, 3));
+		PageSummary(grid).Should().Be("Showing1-3of3items");
+	}
+
+	[Fact]
+	public void New_data_with_enough_rows_stays_on_the_same_page() {
+		var grid = this.RenderPaged(Many);
+		grid.Find("li.next button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, Many.ToList()));
+
+		grid.Instance.Page.Should().Be(2);
+		RowNames(grid).Should().Equal(Expected(11, 20));
+	}
+
+	[Fact]
+	public void New_data_with_fewer_pages_goes_back_to_the_first_page() {
+		var grid = this.RenderPaged(Many);
+		grid.Find("li[title='Page 3'] button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, Many.Take(12).ToList()));
+
+		grid.Instance.Page.Should().Be(1);
+		RowNames(grid).Should().Equal(Expected(1, 10));
+	}
+
 	private IRenderedComponent<PeopleGrid> RenderGrid() =>
 		this.Render<PeopleGrid>(p => p.Add(g => g.Data, People));
+
+	private IRenderedComponent<DataGrid<Person>> RenderPaged(
+		List<Person> data,
+		Action<ComponentParameterCollectionBuilder<DataGrid<Person>>>? configure = null) =>
+		this.Render<DataGrid<Person>>(p => {
+			p.Add(g => g.Data, data)
+				.Add(g => g.ItemKey, (Func<Person, object>)(x => x.Id))
+				.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name"))
+				.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Age"))
+				.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "City"));
+			configure?.Invoke(p);
+		});
 
 	private static List<string> Names(IRenderedComponent<PeopleGrid> grid) =>
 		[.. grid.FindAll("tbody tr")
 			.Select(row => People.Single(p => row.TextContent.Contains(p.Name)).Name)];
+
+	private static List<string> RowNames(IRenderedComponent<DataGrid<Person>> grid) =>
+		[.. grid.FindAll("tbody tr[aria-rowindex]").Select(row => row.QuerySelector("td")!.TextContent.Trim())];
+
+	private static IEnumerable<string> Expected(int first, int last) =>
+		Enumerable.Range(first, last - first + 1).Select(i => $"P{i:00}");
+
+	private static string PageSummary(IRenderedComponent<DataGrid<Person>> grid) =>
+		Whitespace().Replace(grid.Find(".datagrid-footer-items-container > div:nth-child(2)").TextContent, "");
+
+	private static void Search(IRenderedComponent<DataGrid<Person>> grid, string text) {
+		grid.Find(".datagrid-search input").Input(text);
+		grid.Find(".datagrid-search input").KeyPress(new KeyboardEventArgs { Key = "Enter" });
+	}
+
+	private static void ClickRow(IRenderedComponent<DataGrid<Person>> grid, int index, bool ctrl = false, bool shift = false) =>
+		grid.FindAll("tbody tr[aria-rowindex]")[index].Click(new MouseEventArgs { Detail = 1, CtrlKey = ctrl, ShiftKey = shift });
+
+	[GeneratedRegex(@"\s+")]
+	private static partial Regex Whitespace();
 
 }
