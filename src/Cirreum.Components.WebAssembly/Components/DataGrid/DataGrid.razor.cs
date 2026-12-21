@@ -1714,7 +1714,15 @@ public partial class DataGrid<TData> {
 
 		} else {
 
-			this.VisibleItems.Clear();
+			// No data: nothing to show and nothing to page through. Data that comes later starts at the first page.
+			this._dataSource = null;
+			this.VisibleItems = [];
+			this.TotalItems = 0;
+			this.Page = 1;
+			this.PageFirstItem = 0;
+			this.PageLastItem = 0;
+			this.currentRowIndex = -1;
+			this._openRows.Clear();
 
 		}
 

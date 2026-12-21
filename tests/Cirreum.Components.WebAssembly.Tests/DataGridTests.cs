@@ -463,6 +463,32 @@ public sealed partial class DataGridTests : ComponentTestContext {
 		grid.FindAll("tfoot td")[1].TextContent.Trim().Should().Be("21,0");
 	}
 
+	[Fact]
+	public async Task Null_data_empties_the_grid_and_its_paging() {
+		var grid = this.RenderPaged(Many);
+		grid.Find("li.next button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, null));
+		await grid.InvokeAsync(grid.Instance.NextPage);
+
+		RowNames(grid).Should().BeEmpty();
+		grid.Find("tbody").TextContent.Trim().Should().Be("No records to display");
+		grid.FindAll(".datagrid-footer").Should().BeEmpty();
+		grid.Instance.TotalPages.Should().Be(0);
+	}
+
+	[Fact]
+	public void Data_that_comes_back_after_null_starts_at_the_first_page() {
+		var grid = this.RenderPaged(Many);
+		grid.Find("li.next button").Click();
+
+		grid.Render(p => p.Add(g => g.Data, null));
+		grid.Render(p => p.Add(g => g.Data, Many.ToList()));
+
+		RowNames(grid).Should().Equal(Expected(1, 10));
+		PageSummary(grid).Should().Be("Showing1-10of25items");
+	}
+
 	private IRenderedComponent<PeopleGrid> RenderGrid() =>
 		this.Render<PeopleGrid>(p => p.Add(g => g.Data, People));
 

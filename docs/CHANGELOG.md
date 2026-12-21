@@ -125,6 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `DataGrid` renders under any culture. Its columns threw under a culture that does not write the month first, such as
   en-GB, de-DE, fr-FR or es-MX.
 - A `DataGridColumn` with a `Format` formats its cells with the culture, as its footer does. It used the UI culture.
+- Setting a `DataGrid`'s `Data` to null empties it: no rows, no pager, and nothing to page through. The old rows could
+  still be reached by paging. Data that comes afterwards starts at the first page.
 - `Average` in a `DataGrid` footer works for every numeric type, and `Sum` for `short`, `byte` and `ulong`. It threw for
   `int`, `long`, `int?` and `double`. Whole numbers add up as `long` and average as `double`; `ulong` and `decimal` as
   `decimal`. Empty values are left out.
