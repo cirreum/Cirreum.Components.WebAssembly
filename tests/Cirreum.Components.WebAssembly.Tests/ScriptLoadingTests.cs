@@ -54,6 +54,19 @@ public sealed class ScriptLoadingTests : ComponentTestContext {
 	}
 
 	[Fact]
+	public void A_grid_without_its_script_shows_and_sorts_its_rows() {
+		this.FailRequests(int.MaxValue);
+		var grid = this.Render<DataGrid<Person>>(p => p
+			.Add(g => g.Data, [new(1, "Ben", 30), new(2, "Ann", 20)])
+			.AddChildContent<DataGridColumn<Person>>(c => c.Add(x => x.Field, "Name")));
+		this.WaitFor(() => this._log.Errors.Any(e => e.Contains("DataGrid.razor.js")));
+
+		grid.Find("th .sortable").Click();
+
+		grid.FindAll("tbody tr[aria-rowindex] td").Select(td => td.TextContent.Trim()).Should().Equal("Ann", "Ben");
+	}
+
+	[Fact]
 	public async Task A_script_that_arrives_after_its_component_is_gone_is_disposed() {
 		var script = new TaskCompletionSource<IJSInProcessObjectReference>();
 		this.JSApp

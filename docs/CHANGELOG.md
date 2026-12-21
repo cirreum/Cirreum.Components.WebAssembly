@@ -46,6 +46,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The `DataGrid` filters "not equal" and "does not contain" include the rows that have no value in the column.
 - Applying a `DataGrid` filter with a blank value removes the column's filter. A blank number filtered by 0.
+- Errors from a `DataGrid`'s `OnRowClicked`, `OnRowDoubleClicked`, `SelectedItemsChanged`, `PageSizeChanged` and
+  `IsRefreshingChanged` reach the application's error boundary, including from the keyboard. A row click swallowed
+  them; a double-click and the keyboard sent them past the boundary; an `async` handler's error was lost.
+- The `DataGrid` loads its script like the other components: a failed load is tried again, then logged, and the grid
+  works without the script's resizing and keyboard features. It threw. `DataGrid<TData>.KeyDownHandler`'s methods
+  return `Task`.
+- A hidden `DataGrid` column no longer sorts the rows, as its filter already did not filter them. Its sort comes back
+  when it is shown again.
 - References `Cirreum.ExpressionBuilder` and `Cirreum.Startup` 2.0.0-preview.1.
 - `FileSelector` calls `OnSelectionFailed` with the names of the files it leaves out: over `MaximumFileSize`, or of a
   type that `Accept` does not allow. Browsers apply `Accept` only to the file dialog, so dropped files were not checked.
@@ -131,6 +139,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Guid`, `char`, `DateOnly`, `TimeOnly` and `TimeSpan` columns have a filter. It opened empty. Dates and times use the
   browser's pickers and start at the column's first and last values.
 - "Is null" and "Is not null" work on a nullable enum column. They threw.
+- Sorting a `DataGrid` by a nested field, such as `Address.City`, works when an object above it is null; those rows
+  sort with the empty values. It threw.
+- The `DataGrid` pager centers its items when they wrap onto more than one line, as intended. Its script was given the
+  pager instead of the table and never ran.
+- `DataGrid` columns can be added, removed, shown and hidden after the first render. A column added later did not
+  appear; a removed column stayed, and still sorted and filtered the rows; later changes to `Visible` were ignored. A
+  column added later goes after the others.
 - A number filter starts with values its input can show under any culture. Under a culture with a decimal comma, such as
   de-DE, a fractional value was written with a comma and the input showed nothing.
 - Setting a `DataGrid`'s `Data` to null empties it: no rows, no pager, and nothing to page through. The old rows could

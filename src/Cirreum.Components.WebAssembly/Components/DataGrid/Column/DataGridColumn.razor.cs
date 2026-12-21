@@ -221,6 +221,7 @@ public sealed partial class DataGridColumn<TData> {
 	[Parameter]
 	public bool Visible { get; set; } = true;
 	internal bool IsVisible { get; set; }
+	private bool _visible;
 	private int VisibleIndex { get; set; }
 	internal void SetVisibilityIndex(int newIndex) {
 		this.VisibleIndex = newIndex;
@@ -794,6 +795,7 @@ public sealed partial class DataGridColumn<TData> {
 	protected override void OnInitialized() {
 
 		this.IsVisible = this.Visible;
+		this._visible = this.Visible;
 
 		this.InitializeFieldType();
 
@@ -807,6 +809,15 @@ public sealed partial class DataGridColumn<TData> {
 
 		this.ApplyCanSort();
 
+		var added = this._defaultSortApplied is false;
+		var visibilityChanged = false;
+		if (this.Visible != this._visible) {
+			// The app changed Visible: it wins over a choice made in the column chooser.
+			this._visible = this.Visible;
+			this.IsVisible = this.Visible;
+			visibilityChanged = true;
+		}
+
 		// The default sort is the first sort only. After that the user's choice stands.
 		if (this._defaultSortApplied is false) {
 			this._defaultSortApplied = true;
@@ -816,6 +827,10 @@ public sealed partial class DataGridColumn<TData> {
 			if (this.DefaultSortColumn.HasValue && this.IsVisible) {
 				this.SetSortColumn(this.DefaultSortColumn.Value);
 			}
+		}
+
+		if (added || visibilityChanged) {
+			this.Grid.ColumnsChanged();
 		}
 
 		if (this.MinWidth.HasValue && this.MinWidth < width_minimum) {
@@ -862,5 +877,12 @@ public sealed partial class DataGridColumn<TData> {
 	}
 
 	#endregion
+
+	protected override void Dispose(bool disposing) {
+		if (disposing) {
+			this.Grid?.DissociateColumn(this);
+		}
+		base.Dispose(disposing);
+	}
 
 }

@@ -6,6 +6,7 @@ using Cirreum.ExpressionBuilder.Resources;
 using Cirreum.Extensions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using System;
 using System.Collections.Generic;
@@ -75,6 +76,9 @@ public partial class DataGrid<TData> {
 
 	[Inject]
 	private IJSAppModule JSApp { get; set; } = default!;
+
+	[Inject]
+	private ILogger<DataGrid<TData>> Logger { get; set; } = default!;
 
 	#endregion
 
@@ -180,8 +184,7 @@ public partial class DataGrid<TData> {
 			}
 			column.IsVisible = cv.IsVisible;
 		}
-		this.ApplyVisibilityIndex();
-		this.Update();
+		this.ColumnsChanged();
 	}
 	internal void CancelColumnVisibility(IEnumerable<DataGridColumnVisibleModel> items) {
 		foreach (var column in this.Columns) {
@@ -323,6 +326,39 @@ public partial class DataGrid<TData> {
 		return this.Columns.Count;
 	}
 
+	// The column left the markup.
+	internal void DissociateColumn(DataGridColumn<TData> column) {
+		if (this.IsDisposing || this.IsDisposed || this.Columns.Remove(column) is false) {
+			return;
+		}
+		if (this.currentFilteredColumn == column) {
+			this.CloseColumnFilter();
+		}
+		if (this.DragSource == column) {
+			this.DragSource = null;
+		}
+		var index = 1;
+		foreach (var c in this.Columns) {
+			c.ColumnIndex = index++;
+		}
+		this.ColumnsChanged();
+	}
+
+	// Columns were added, removed, shown or hidden after the first render. A hidden or removed
+	// column neither filters nor sorts the rows, so the rows are worked out again.
+	internal void ColumnsChanged() {
+		if (this._hasRendered is false || this.IsDisposing || this.IsDisposed) {
+			return;
+		}
+		this.RemoveColumnsResizing();
+		this.ApplyVisibilityIndex();
+		if (this.isLoaded) {
+			this.ApplyCurrentData();
+		}
+		this.Update();
+	}
+	private bool _hasRendered;
+
 	internal bool IsFilteredByColumn = false;
 	private void ApplyColumnFilters() {
 		this.IsFilteredByColumn = false;
@@ -341,7 +377,7 @@ public partial class DataGrid<TData> {
 
 	private void ApplyColumnSorting() {
 		if (this.Sortable && this._dataSource is not null) {
-			var sortColumn = this.Columns.Find(x => x.SortColumn);
+			var sortColumn = this.Columns.Find(x => x.SortColumn && x.IsVisible);
 			if (sortColumn is not null) {
 				var sortAccessor = sortColumn.GetPropertyAccessor();
 				if (sortAccessor is not null) {
@@ -480,47 +516,41 @@ public partial class DataGrid<TData> {
 
 	}
 
-	private async Task OnRowClickHandlerAsync(MouseEventArgs eventArgs, TData rowData, int rowIndex) {
+	// The row's handler captures the row, so Blazor cannot tell that the grid owns the event. The grid reports the
+	// application's errors itself, or they would pass its error boundary.
+	private Task OnRowClickHandlerAsync(MouseEventArgs eventArgs, TData rowData, int rowIndex) =>
+		this.RunAndReportAsync(() => this.RowClickedAsync(eventArgs, rowData, rowIndex));
+
+	private async Task RowClickedAsync(MouseEventArgs eventArgs, TData rowData, int rowIndex) {
 
 		if (this.IsClickOnControl()) {
 			return;
 		}
 
 		if (eventArgs.Detail == 2) {
-			var changedState = false;
-			try {
-				changedState = this.ToggleRowDetail(rowData);
-				if (this.SetCurrentRow(rowIndex)) {
-					changedState = true;
-					this.RunAfterRender(this.FocusRow);
-				}
-			} catch {
-				// swallow user errors
-			} finally {
-				if (changedState) {
-					this.Update();
-				}
-				this.OnRowDoubleClicked?.Invoke(rowData);
+			var changedState = this.ToggleRowDetail(rowData);
+			if (this.SetCurrentRow(rowIndex)) {
+				changedState = true;
+				this.RunAfterRender(this.FocusRow);
 			}
+			if (changedState) {
+				this.Update();
+			}
+			this.OnRowDoubleClicked?.Invoke(rowData);
 			return;
 		}
 
 		if (eventArgs.Detail == 1) {
 			try {
 				this.OnRowClicked?.Invoke(rowData);
-			} catch {
-				// swallow user errors
 			} finally {
 				if (this.SetCurrentRow(rowIndex)) {
 					this.RunAfterRender(this.FocusRow);
 					this.Update();
 				}
 			}
-			try {
-				if (this.HandleRowSelection(eventArgs, rowData) && this.SelectedItemsChanged.HasDelegate) {
-					_ = this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
-				}
-			} catch {
+			if (this.HandleRowSelection(eventArgs, rowData) && this.SelectedItemsChanged.HasDelegate) {
+				await this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
 			}
 		}
 
@@ -630,7 +660,7 @@ public partial class DataGrid<TData> {
 		if (this.currentRowData is not null) {
 			if (this.HandleRowSelection(new MouseEventArgs { ShiftKey = shiftKey }, this.currentRowData)) {
 				if (this.SelectedItemsChanged.HasDelegate) {
-					_ = this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
+					_ = this.RunAndReportAsync(() => this.SelectedItemsChanged.InvokeAsync(this.SelectedItems));
 				} else {
 					this.Update();
 				}
@@ -667,7 +697,7 @@ public partial class DataGrid<TData> {
 					this.lastSelectedItem = this.VisibleItems[this.currentRowIndex];
 				}
 				if (this.SelectedItemsChanged.HasDelegate) {
-					this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
+					_ = this.RunAndReportAsync(() => this.SelectedItemsChanged.InvokeAsync(this.SelectedItems));
 				} else {
 					this.Update();
 				}
@@ -691,7 +721,7 @@ public partial class DataGrid<TData> {
 				this.SelectedItems.Clear();
 				this.lastSelectedItem = default;
 				if (this.SelectedItemsChanged.HasDelegate) {
-					this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
+					_ = this.RunAndReportAsync(() => this.SelectedItemsChanged.InvokeAsync(this.SelectedItems));
 				} else {
 					this.Update();
 				}
@@ -1098,7 +1128,7 @@ public partial class DataGrid<TData> {
 			this.PageSizeDisplay = selectedPageSize is not null ? selectedPageSize.Display : valueStr;
 
 			if (this.PageSizeChanged.HasDelegate) {
-				this.PageSizeChanged.InvokeAsync(newPageSize);
+				_ = this.RunAndReportAsync(() => this.PageSizeChanged.InvokeAsync(newPageSize));
 			}
 
 		}
@@ -1794,7 +1824,7 @@ public partial class DataGrid<TData> {
 			this.IsRefreshing = false;
 			if (this.IsRefreshingChanged.HasDelegate) {
 				// we do not wait for the caller to return
-				_ = this.IsRefreshingChanged.InvokeAsync(this.IsRefreshing);
+				_ = this.RunAndReportAsync(() => this.IsRefreshingChanged.InvokeAsync(this.IsRefreshing));
 			}
 		}
 
@@ -1835,12 +1865,12 @@ public partial class DataGrid<TData> {
 				if (value == SelectionType.None && this.SelectedItems.Count > 0) {
 					this.SelectedItems.Clear();
 					if (this.SelectedItemsChanged.HasDelegate && this.Rendered) {
-						this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
+						_ = this.RunAndReportAsync(() => this.SelectedItemsChanged.InvokeAsync(this.SelectedItems));
 					}
 				} else if (value == SelectionType.Single && this.SelectedItems.Count > 1) {
 					this.SelectedItems.RemoveRange(1, this.SelectedItems.Count - 1);
 					if (this.SelectedItemsChanged.HasDelegate && this.Rendered) {
-						this.SelectedItemsChanged.InvokeAsync(this.SelectedItems);
+						_ = this.RunAndReportAsync(() => this.SelectedItemsChanged.InvokeAsync(this.SelectedItems));
 					}
 				}
 			}
@@ -1874,13 +1904,13 @@ public partial class DataGrid<TData> {
 	private bool hasGridFooterResizer = false;
 	private void AddGridFooterResizer() {
 		if (this.hasGridFooterResizer is false) {
-			this.module?.InvokeVoid(JS_FOOTER_ADD_RESIZE, this.GridFooterRef);
+			this.module?.InvokeVoid(JS_FOOTER_ADD_RESIZE, this.GridTableRef, this.GridFooterRef);
 			this.hasGridFooterResizer = true;
 		}
 	}
 	private void RemoveGridFooterResizer() {
 		if (this.hasGridFooterResizer) {
-			this.module?.InvokeVoid(JS_FOOTER_REMOVE_RESIZE, this.GridFooterRef);
+			this.module?.InvokeVoid(JS_FOOTER_REMOVE_RESIZE, this.GridTableRef);
 			this.hasGridFooterResizer = false;
 		}
 	}
@@ -1945,39 +1975,29 @@ public partial class DataGrid<TData> {
 	public sealed class KeyDownHandler(DataGrid<TData> dataGrid) {
 
 		[JSInvokable]
-		public void HandlePageDown() {
-			dataGrid.HandlePageDown();
-		}
+		public Task HandlePageDown() => dataGrid.RunKeyAsync(() => dataGrid.HandlePageDown());
 		[JSInvokable]
-		public void HandlePageUp() {
-			dataGrid.HandlePageUp();
-		}
+		public Task HandlePageUp() => dataGrid.RunKeyAsync(() => dataGrid.HandlePageUp());
 		[JSInvokable]
-		public void HandleArrowDown(bool shift) {
-			dataGrid.HandleArrowDown(shift);
-		}
+		public Task HandleArrowDown(bool shift) => dataGrid.RunKeyAsync(() => dataGrid.HandleArrowDown(shift));
 		[JSInvokable]
-		public void HandleArrowUp(bool shift) {
-			dataGrid.HandleArrowUp(shift);
-		}
+		public Task HandleArrowUp(bool shift) => dataGrid.RunKeyAsync(() => dataGrid.HandleArrowUp(shift));
 		[JSInvokable]
-		public void HandleSelectAll() {
-			dataGrid.HandleSelectAll();
-		}
+		public Task HandleSelectAll() => dataGrid.RunKeyAsync(() => dataGrid.HandleSelectAll());
 		[JSInvokable]
-		public void HandleUnselectAll() {
-			dataGrid.HandleUnselectAll();
-		}
+		public Task HandleUnselectAll() => dataGrid.RunKeyAsync(() => dataGrid.HandleUnselectAll());
 		[JSInvokable]
-		public void HandleHome(bool ctl) {
-			dataGrid.HandleHome(ctl);
-		}
+		public Task HandleHome(bool ctl) => dataGrid.RunKeyAsync(() => dataGrid.HandleHome(ctl));
 		[JSInvokable]
-		public void HandleEnd(bool ctl) {
-			dataGrid.HandleEnd(ctl);
-		}
+		public Task HandleEnd(bool ctl) => dataGrid.RunKeyAsync(() => dataGrid.HandleEnd(ctl));
 
 	}
+
+	// The script calls the key handler, so Blazor does not see its errors. They go to the error boundary.
+	private Task RunKeyAsync(Action key) => this.RunAndReportAsync(() => {
+		key();
+		return Task.CompletedTask;
+	});
 
 	private void ApplyJavaScriptAfterRendering() {
 
@@ -2068,7 +2088,12 @@ public partial class DataGrid<TData> {
 	protected override async Task OnAfterRenderAsync(bool firstRender) {
 		await base.OnAfterRenderAsync(firstRender);
 		if (firstRender) {
-			this.module = await this.JSApp.InvokeAsync<IJSInProcessObjectReference>("import", JS_MODULE_PATH);
+			this._hasRendered = true;
+			// Without its script the grid still shows, sorts, filters and pages its rows.
+			this.module = await this.JSApp.LoadScriptAsync(JS_MODULE_PATH, this.Logger, this.DisposalToken);
+			if (this.module is null) {
+				return;
+			}
 			this.keyDownHandler = DotNetObjectReference.Create(new KeyDownHandler(this));
 			this.module.InvokeVoid(JS_COLUMNS_INIT, this.GridTableRef, new {
 				minColumnWidth = 20,

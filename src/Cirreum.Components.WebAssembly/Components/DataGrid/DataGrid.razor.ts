@@ -48,6 +48,7 @@ class DataGrid {
 	private options: Required<DataGridConfig>;
 	private columnStates = new Map<string, ColumnState>();
 	private resizeObserver?: ResizeObserver;
+	private footerElement?: HTMLElement;
 	private dotNetRef?: DotNetReference;
 	private isDisposed = false;
 
@@ -352,10 +353,9 @@ class DataGrid {
 		});
 	}
 
-	// Footer Management
-	private initializeFooterResizer(): void {
-		const footer = this.tableElement.querySelector('tfoot') as HTMLElement;
-		if (!footer) return;
+	// Footer Management: the pager's items spread out while they fit on one line, and center when they wrap.
+	private initializeFooterResizer(footer: HTMLElement): void {
+		this.footerElement = footer;
 
 		if (!this.resizeObserver) {
 			this.resizeObserver = new ResizeObserver(entries => {
@@ -478,19 +478,19 @@ class DataGrid {
 		this.features.keyboardNavigationEnabled = false;
 	}
 
-	public addGridFooterResizer(): void {
+	public addGridFooterResizer(footer: HTMLElement): void {
 		if (this.isDisposed || this.features.footerResizerEnabled) return;
 
-		this.initializeFooterResizer();
+		this.initializeFooterResizer(footer);
 		this.features.footerResizerEnabled = true;
 	}
 	public removeGridFooterResizer(): void {
 		if (this.isDisposed || !this.features.footerResizerEnabled) return;
 
-		const footer = this.tableElement.querySelector('tfoot') as HTMLElement;
-		if (footer && this.resizeObserver) {
-			this.resizeObserver.unobserve(footer);
+		if (this.footerElement && this.resizeObserver) {
+			this.resizeObserver.unobserve(this.footerElement);
 		}
+		this.footerElement = undefined;
 		this.features.footerResizerEnabled = false;
 	}
 
@@ -598,9 +598,9 @@ export function wasLastClickOnControl(tableElement: HTMLTableElement): boolean {
 	return grid ? grid.wasLastClickOnControl() : false;
 }
 
-export function addGridFooterResizer(tableElement: HTMLTableElement): void {
+export function addGridFooterResizer(tableElement: HTMLTableElement, footer: HTMLElement): void {
 	const grid = getOrCreateDataGrid(tableElement);
-	grid.addGridFooterResizer();
+	grid.addGridFooterResizer(footer);
 }
 export function removeGridFooterResizer(tableElement: HTMLTableElement): void {
 	const grid = dataGridRegistry.get(tableElement);
