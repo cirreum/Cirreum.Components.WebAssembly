@@ -233,10 +233,9 @@ This applies to every scrollable dialog.
 The components handle only the failures they understand. Everything else reaches your application.
 
 - **Your handlers.** An exception in a handler that you give to a component reaches the nearest `ErrorBoundary`, also when a
-  script or a timer started the call. Catch what you expect inside the handler. `DataGrid` row handlers are the exception:
-  they still swallow it.
+  script or a timer started the call. Catch what you expect inside the handler.
 - **A component's script.** If it cannot be loaded, the error is logged and the component keeps showing its content, without
-  the features that need the script. `DataGrid` is the exception here too.
+  the features that need the script.
 - **Your own JavaScript calls.** The .NET 11 analyzer BL0016 asks for a `try`/`catch` around them. Follow it where the user
   should see something else when the call fails, and let the other errors reach your `ErrorBoundary`.
 
@@ -255,6 +254,41 @@ if (result.Failed) {
 
 Content that you write inline in a page is different: an error in a handler that belongs to the page reaches the
 `ErrorBoundary` around the page.
+
+---
+
+## Rendering on the Server First
+
+The components are built for standalone WebAssembly. They also render in a Blazor Web App that renders a page on the server
+and then hands it to WebAssembly (`InteractiveWebAssembly` with prerendering). Interactive Server and Auto are not
+supported.
+
+- **Nothing responds until WebAssembly has started.** The server's HTML shows the content; clicks, menus, sorting and
+  scripts start working after the hand-over.
+- **Your page runs twice:** once on the server and once in the browser. A page that loads its data in
+  `OnInitializedAsync` loads it again, and a grid shows as loading over rows that are already there. Mark the data with
+  `[PersistentState]` and load only when it was not restored:
+
+```razor
+@code {
+	[PersistentState]
+	public Customer[]? Customers { get; set; }
+
+	private bool isLoading = true;
+
+	protected override async Task OnInitializedAsync() {
+		if (Customers is null) {
+			Customers = await LoadCustomersAsync();
+		}
+		isLoading = false;
+	}
+}
+```
+
+- **`DataGrid` columns can change width when its script starts.** The script widens a column that is narrower than its
+  header, or than its `MinWidth`, and takes the room from the others. A standalone app does this before the grid is seen;
+  after a server render it happens about a second after the page appears. Give columns widths that fit their headers to
+  avoid it.
 
 ---
 

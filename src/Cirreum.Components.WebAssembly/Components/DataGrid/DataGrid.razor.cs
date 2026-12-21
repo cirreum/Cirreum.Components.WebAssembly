@@ -347,7 +347,16 @@ public partial class DataGrid<TData> {
 	// Columns were added, removed, shown or hidden after the first render. A hidden or removed
 	// column neither filters nor sorts the rows, so the rows are worked out again.
 	internal void ColumnsChanged() {
-		if (this._hasRendered is false || this.IsDisposing || this.IsDisposed) {
+		if (this.IsDisposing || this.IsDisposed) {
+			return;
+		}
+		if (this._hasRendered is false) {
+			// The columns are created while the grid first draws, so it cannot load before then. It asks to draw
+			// again, and Blazor does that before the first render is shown or a server sends its HTML.
+			if (this.isLoaded is false && this._loadBeforeFirstRender is false) {
+				this._loadBeforeFirstRender = true;
+				this.Update();
+			}
 			return;
 		}
 		this.RemoveColumnsResizing();
@@ -358,6 +367,22 @@ public partial class DataGrid<TData> {
 		this.Update();
 	}
 	private bool _hasRendered;
+	private bool _loadBeforeFirstRender;
+
+	// Runs as the grid draws. By the second draw of the first render every column exists.
+	private void LoadBeforeFirstRender() {
+		if (this._loadBeforeFirstRender is false) {
+			return;
+		}
+		this._loadBeforeFirstRender = false;
+		if (this.isLoaded is false
+			&& this.IsLoading is false
+			&& this.Columns.Count > 0
+			&& (this.Data is not null || this.QueryableData is not null)) {
+			this.ApplyVisibilityIndex();
+			this.Load();
+		}
+	}
 
 	internal bool IsFilteredByColumn = false;
 	private void ApplyColumnFilters() {

@@ -1,0 +1,250 @@
+@page "/detail"
+@inject IToastService Toastr
+
+<PageTitle>Detail</PageTitle>
+<h1>Detail</h1>
+
+<p>The <span class="text-danger">DetailTemplate</span> can be used to display additional details below an item.</p>
+<div class="row">
+	<div class="col">
+		<form class="form" onsubmit="return false;">
+			<div class="row gy-2 gx-3">
+				<label id="selectionTypeSelectorLabel" for="selectionTypeSelector" class="col-sm-auto col-form-label col-form-label-sm">Row Selection Type:</label>
+				<div class="col-sm-auto">
+					<select class="form-select form-select-sm" @bind="@SelectionType">
+						<option value="@SelectionType.None">@($"{SelectionType.None}")</option>
+						<option value="@SelectionType.Single">@($"{SelectionType.Single}")</option>
+						<option value="@SelectionType.Multiple">@($"{SelectionType.Multiple}")</option>
+					</select>
+				</div>
+			</div>
+			<div class="row mb-3">
+				<div class="col-sm-auto">
+					<small class="text-body-secondary">
+						Choose the Row Selection Type to change how the DataGrid handles Row Clicks.
+					</small>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>
+<div class="row">
+	<div class="col-auto">
+		<h5>DataGrid Options</h5>
+	</div>
+</div>
+<div class="row flex-wrap mb-2">
+	<div class="col-auto">
+		<Switch @bind-Value="DGSearchable" Label="Search" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGShowTitle" Label="Show Title" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGShowToolbar" Label="Show Toolbar" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGFlush" Label="Flush" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGPageable" Label="Pageable" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGAggregates" Label="Aggregates" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGResponsive" Label="Responsive" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGToggleHeaders" @bind-Value:after="ToggleHeaders" Label="Header Style" />
+	</div>
+	<div class="col-auto">
+		<Switch @bind-Value="DGBorders" Label="Borders" />
+	</div>
+</div>
+<div class="btn-group mb-2">
+	<button type="button" class="btn btn-xs btn-danger" @onclick="ToggleIsDataGridExporting">Toggle IsDataGridExporting</button>
+</div>
+
+<DataGrid Data="people"
+		  ShowFooter="@DGAggregates"
+		  HeadersCss="@DGHeaders"
+		  Searchable="@DGSearchable"
+		  ShowTitle="@DGShowTitle"
+		  ShowToolbar="@DGShowToolbar"
+		  Responsive="@DGResponsive"
+		  Bordered="@DGBorders"
+		  Flush="@DGFlush"
+		  Pageable="@DGPageable"
+		  InitialPageSize="5"
+		  Title="Detail Template"
+		  IsLoading="isLoading"
+		  IsRefreshing="isRefreshing"
+		  OnRefreshData="RefreshAsync"
+		  IsExporting="IsDataGridExporting"
+		  OnExportData="ExportAsync"
+		  SelectionType="SelectionType"
+		  @bind-SelectedItems="selectedPeople"
+		  OnRowClicked=RowClicked
+		  OnRowDoubleClicked="RowDoubleClicked"
+		  OnRowContextMenuItemSelected="RowContextClicked">
+	<DataGridColumn Field="Id" MinWidth="100" Width="100" DefaultSortColumn="true" />
+	<DataGridColumn Field="@nameof(PersonData.Summary)" Width="100" />
+	<DataGridColumn Header="Last Name" Field="Name.Last" />
+	<DataGridColumn Field="Paid" MinWidth="100" Width="100">
+		@($"{context.Paid}")
+	</DataGridColumn>
+	<DataGridColumn Field="Balance" Format="C" Align="TextAlign.End" Aggregate="AggregateType.Sum" MinWidth="100" Width="120" />
+	<DataGridColumn Field="ActiveDataOffset" MinWidth="250">
+		@($"{context.ActiveDataOffset}" ?? string.Empty)
+	</DataGridColumn>
+	<DataGridColumn Header="Enum" Field="CreditCardType" MinWidth="100">
+		@($"{context.CreditCardType}")
+	</DataGridColumn>
+	<DataGridDetailTemplate>
+		<div class="card border-0">
+			<ul class="list-group list-group-flush">
+				<li class="list-group-item"><strong class="text-primary-emphasis">Name:</strong> @context.FullName</li>
+				<li class="list-group-item"><strong class="text-primary-emphasis">Email:</strong> <a href="mailto:@(context.Email)">@(context.Email)</a></li>
+				<li class="list-group-item"><strong class="text-primary-emphasis">Registered:</strong> @context.Registered</li>
+			</ul>
+		</div>
+	</DataGridDetailTemplate>
+	<DataGridRowContextMenuTemplate>
+		<MenuItem Label="Upload File" Value="Upload" />
+		<MenuDivider />
+		<MenuItem Label="Rename Folder" Value="Rename" />
+		<MenuItem Label="Delete Folder" Value="Delete" />
+		<MenuDivider />
+		<MenuItem Label="Properties..." Value="Properties" />
+		<MenuItem Label="Refresh" Value="Refresh" />
+	</DataGridRowContextMenuTemplate>
+</DataGrid>
+
+<div class="card border-primary mt-3">
+	<div class="card-header border-primary text-body bg-primary-subtle">
+		Selected People: <span class="badge text-bg-primary">@selectedPeople.Count</span>
+	</div>
+	<ul class="list-group list-group-flush">
+		@{
+			int counter = 0;
+		}
+		@if (selectedPeople.Any()) {
+			@foreach (var item in selectedPeople) {
+				counter++;
+				<li @key=@item class="list-group-item small"><strong>#@($"{counter}")</strong> @(item.FullName)</li>
+			}
+		} else {
+			<li class="list-group-item small"><strong>#0</strong> None</li>
+		}
+	</ul>
+</div>
+
+
+@code {
+
+	private SelectionType SelectionType { get; set; } = SelectionType.Multiple;
+	private List<PersonData> selectedPeople = [];
+	bool DGSearchable { get; set; } = true;
+	bool DGShowTitle { get; set; } = true;
+	bool DGShowToolbar { get; set; } = true;
+	bool DGResponsive { get; set; } = true;
+	bool DGFlush { get; set; } = false;
+	bool DGPageable { get; set; } = true;
+	bool DGAggregates { get; set; } = true;
+	string DGHeaders { get; set; } = "text-body bg-primary-subtle";
+	bool DGToggleHeaders { get; set; } = true;
+	void ToggleHeaders() {
+		if (DGToggleHeaders) {
+			DGHeaders = "text-body bg-primary-subtle";
+		} else {
+			DGHeaders = "";
+		}
+	}
+	bool DGBorders { get; set; } = true;
+
+	private void RowContextClicked(MenuItemEventArgs<PersonData> args) {
+
+		this.Toastr.Show(
+			$"Folder action '{args.MenuItem.Value}' was selected",
+			args.Context.FullName,
+			"DataGrid");
+
+	}
+
+	private void RowClicked(PersonData item) {
+		Toastr.Show(
+			$"Person '{item.Name}' was clicked.",
+			"Single Clicked",
+			$"selected rows: {selectedPeople.Count}.");
+	}
+
+	private void RowDoubleClicked(PersonData item) {
+		Toastr.Show(
+			$"Person '{item.Name}' was clicked.",
+			"Double Clicked",
+			$"selected rows: {selectedPeople.Count}.");
+	}
+
+	public bool IsDataGridExporting { get; set; }
+	private void ToggleIsDataGridExporting() {
+		this.IsDataGridExporting = !this.IsDataGridExporting;
+	}
+	// The original keeps the people in a Runtime state service that loads them from a web service. Here the page
+	// makes them up locally, after a short wait.
+	// [PersistentState]: in the Blazor Web App the server loads the data and writes it into the page it sends.
+	// WebAssembly reads it back before OnInitializedAsync, so it neither loads the data again nor shows the
+	// grid as loading over rows that are already there. A standalone app has nothing to read back and loads.
+	[PersistentState]
+	public PersonData[]? people { get; set; }
+
+	private bool isLoading = true;
+	private bool isRefreshing;
+
+	private async Task LoadAsync() {
+		await Task.Delay(750);
+		// Each refresh brings a different number of people, so that it shows.
+		this.people = DemoPeople.Create(this.people?.Length == 37 ? 22 : 37);
+	}
+
+	// The original downloads a CSV file through the Runtime's file system. Here it only says what it would export.
+	private async Task ExportAsync() {
+		if (this.people is not null) {
+			await Task.Delay(500);
+			Toastr.Show($"{this.people.Length} rows would be exported.", "Export", "DataGrid");
+		}
+	}
+	private async Task RefreshAsync() {
+		this.isRefreshing = true;
+		try {
+			await this.LoadAsync();
+		} finally {
+			this.isRefreshing = false;
+		}
+	}
+	protected override async Task OnInitializedAsync() {
+		if (this.people is null) {
+			try {
+				await this.LoadAsync();
+			} finally {
+				this.isLoading = false;
+			}
+		} else {
+			this.isLoading = false;
+		}
+		if (this.people is not null && this.people.Length > 3) {
+			switch (this.SelectionType) {
+				case SelectionType.None:
+					break;
+				case SelectionType.Single:
+					selectedPeople.Add(this.people.Skip(2).Take(1).First());
+					break;
+				case SelectionType.Multiple:
+					selectedPeople.Add(this.people.Skip(1).Take(1).First());
+					selectedPeople.Add(this.people.Skip(2).Take(1).First());
+					break;
+			};
+		}
+	}
+
+}

@@ -336,6 +336,29 @@ public sealed partial class DataGridTests : ComponentTestContext {
 	}
 
 	[Fact]
+	public void The_refresh_button_shows_the_data_the_application_loads() {
+		var host = this.Render<RefreshHost>();
+
+		host.Find("button[title='refresh data...']").Click();
+
+		host.WaitForAssertion(() => FirstCells(host).Should().Equal("Cat", "Dan", "Eve"));
+		host.Instance.Refreshing.Should().Equal(true, false);
+	}
+
+	[Fact]
+	public async Task RefreshAsync_shows_a_list_the_application_changed_in_place() {
+		var host = this.Render<RefreshHost>();
+
+		host.Instance.People.Add(new(9, "Zed", 99));
+		await host.InvokeAsync(() => host.Instance.Grid!.RefreshAsync());
+
+		FirstCells(host).Should().Equal("Ben", "Ann", "Zed");
+	}
+
+	private static List<string> FirstCells(IRenderedComponent<RefreshHost> host) =>
+		[.. host.FindAll("tbody tr[aria-rowindex]").Select(row => row.QuerySelector("td")!.TextContent.Trim())];
+
+	[Fact]
 	public void While_loading_the_grid_shows_the_loading_template_and_then_the_rows() {
 		var grid = this.RenderPaged(Many, p => p.Add(g => g.IsLoading, true));
 

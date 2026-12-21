@@ -1,0 +1,124 @@
+@page "/grid-controls-demo"
+
+<PageTitle>Grid Controls</PageTitle>
+
+<h1>Controls in a grid</h1>
+
+<p class="text-body-secondary">
+	A grid with rows that can be selected, whose cells and row details hold controls. A control
+	keeps its own mouse and keyboard: clicking or typing in one is not a click on the row and does
+	not move through the grid.
+</p>
+
+<div class="row g-3">
+	<div class="col-xl-8">
+		<DataGrid Data="_rows"
+				  ItemKey="@(row => row.Id)"
+				  Title="Tasks"
+				  Pageable="false"
+				  SelectionType="SelectionType.Multiple"
+				  @bind-SelectedItems="_selected"
+				  OnRowClicked="RowClicked"
+				  OnRowDoubleClicked="RowDoubleClicked">
+			<DataGridColumn Field="@nameof(DemoGridRow.Id)" Width="70" DefaultSortColumn="true" />
+			<DataGridColumn Field="@nameof(DemoGridRow.Name)" />
+			<DataGridColumn Header="Done" Sortable="false" Filterable="false" Width="70">
+				<input type="checkbox" class="form-check-input" aria-label="@($"Done {context.Id}")" @bind="context.Done" />
+			</DataGridColumn>
+			<DataGridColumn Header="Notes" Sortable="false" Filterable="false">
+				<input type="text" class="form-control form-control-sm" aria-label="@($"Notes {context.Id}")" @bind="context.Notes" />
+			</DataGridColumn>
+			<DataGridColumn Header="Category" Sortable="false" Filterable="false" Width="140">
+				<select class="form-select form-select-sm" aria-label="@($"Category {context.Id}")" @bind="context.Category">
+					@foreach (var category in Categories) {
+						<option value="@category">@category</option>
+					}
+				</select>
+			</DataGridColumn>
+			<DataGridColumn Header="Link" Sortable="false" Filterable="false" Width="80">
+				<a href="overlays">Open</a>
+			</DataGridColumn>
+			<DataGridColumn Header="Action" Sortable="false" Filterable="false" Width="90">
+				<button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => Poke(context)">Poke</button>
+			</DataGridColumn>
+			<DataGridDetailTemplate>
+				<div class="p-3">
+					<label class="form-label" for="@($"comments-{context.Id}")">Comments</label>
+					<textarea class="form-control mb-2" rows="3" id="@($"comments-{context.Id}")" @bind="context.Comments"></textarea>
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" id="@($"detail-done-{context.Id}")" @bind="context.Done" />
+						<label class="form-check-label" for="@($"detail-done-{context.Id}")">Done</label>
+					</div>
+				</div>
+			</DataGridDetailTemplate>
+		</DataGrid>
+	</div>
+	<div class="col-xl-4">
+		<div class="card mb-3">
+			<div class="card-header">What the grid heard</div>
+			<div class="card-body">
+				<dl class="row mb-0">
+					<dt class="col-7">Row clicks</dt>
+					<dd class="col-5" data-testid="row-clicks">@_rowClicks</dd>
+					<dt class="col-7">Row double-clicks</dt>
+					<dd class="col-5" data-testid="row-double-clicks">@_rowDoubleClicks</dd>
+					<dt class="col-7">Selected rows</dt>
+					<dd class="col-5" data-testid="selected-rows">@(_selected.Count == 0 ? "none" : string.Join(", ", _selected.Select(row => row.Id).Order()))</dd>
+					<dt class="col-7">Pokes</dt>
+					<dd class="col-5" data-testid="pokes">@_pokes</dd>
+				</dl>
+				<button type="button" class="btn btn-sm btn-outline-primary mt-2" @onclick="Reset">Reset the counts</button>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card-header">Things to try</div>
+			<div class="card-body">
+				<ol class="mb-0">
+					<li>Click a row's name. The row is selected and the row clicks go up.</li>
+					<li>Tick a box, click into a notes field, change a category, press Poke. The counts for the row do not change.</li>
+					<li>Type in a notes field and use Home, End, the arrow keys and Ctrl+A. They act on the text.</li>
+					<li>Open a row's details and do the same in the comments box.</li>
+					<li>Click a row's name and use the arrow keys. They move through the rows.</li>
+				</ol>
+			</div>
+		</div>
+	</div>
+</div>
+
+@code {
+
+	private static readonly string[] Categories = ["Low", "Normal", "High"];
+
+	private readonly List<DemoGridRow> _rows = [
+		new() { Id = 1, Name = "Book the venue", Notes = "Call before noon" },
+		new() { Id = 2, Name = "Send invitations", Notes = "Use the spring list" },
+		new() { Id = 3, Name = "Order catering", Notes = "Two vegetarian" },
+		new() { Id = 4, Name = "Print the badges", Notes = "" }
+	];
+
+	private List<DemoGridRow> _selected = [];
+	private int _rowClicks;
+	private int _rowDoubleClicks;
+	private int _pokes;
+
+	private void RowClicked(DemoGridRow row) {
+		this._rowClicks++;
+		this.StateHasChanged();
+	}
+
+	private void RowDoubleClicked(DemoGridRow row) {
+		this._rowDoubleClicks++;
+		this.StateHasChanged();
+	}
+
+	private void Poke(DemoGridRow row) {
+		this._pokes++;
+	}
+
+	private void Reset() {
+		this._rowClicks = 0;
+		this._rowDoubleClicks = 0;
+		this._pokes = 0;
+	}
+
+}

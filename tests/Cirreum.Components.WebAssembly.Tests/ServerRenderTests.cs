@@ -50,6 +50,16 @@ public sealed class ServerRenderTests {
 		html.Should().Contain("Content");
 	}
 
+	[Fact]
+	public async Task A_grid_shows_its_rows_sorted_without_a_browser() {
+		var html = await RenderOnServerAsync("DataGrid");
+
+		html.Should().NotContain("No records to display");
+		html.IndexOf("Cat").Should().BeGreaterThan(0);
+		html.IndexOf("Cat").Should().BeLessThan(html.IndexOf("Ben"));
+		html.IndexOf("Ben").Should().BeLessThan(html.IndexOf("Ann"));
+	}
+
 	private static async Task<string> RenderOnServerAsync(string component) {
 		var services = new ServiceCollection();
 		services.AddLogging();

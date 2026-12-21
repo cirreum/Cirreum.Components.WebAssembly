@@ -1,0 +1,127 @@
+@page "/simple-grid"
+
+@inject IToastService Toaster
+
+<PageTitle>Basic Usage</PageTitle>
+<h1>Basic Usage</h1>
+
+<p>Show casing Initial Page Size, Page Sizing, Paging, Column Filtering, Searching, Sorting, Refreshing and Exporting.</p>
+<div class="form">
+	<div class="row gy-2 gx-3">
+		<label for="recordsToShowInput" class="col-sm-auto col-form-label col-form-label-sm">Records:</label>
+		<div class="col-sm-auto">
+			<input type="number" min="0" max="500" step="1" class="form-control form-control-sm" @bind-value="@RecordsToShow" id="recordsToShowInput" aria-describedby="recordsToShowInput" />
+		</div>
+	</div>
+	<div class="row mb-3">
+		<div class="col-sm-auto">
+			<small class="text-body-secondary">
+				Enter the number of records to load, then click the DataGrid's Refresh button
+			</small>
+		</div>
+	</div>
+	<div class="row gy-2 gx-3">
+		<label id="selectionTypeSelectorLabel" for="selectionTypeSelector" class="col-sm-auto col-form-label col-form-label-sm">Row Selection Type:</label>
+		<div id="selectionTypeSelector" class="col-sm-auto">
+			<select class="form-select form-select-sm" @bind="@SelectionType">
+				<option value="@SelectionType.None">@($"{SelectionType.None}")</option>
+				<option value="@SelectionType.Single">@($"{SelectionType.Single}")</option>
+				<option value="@SelectionType.Multiple">@($"{SelectionType.Multiple}")</option>
+			</select>
+		</div>
+	</div>
+	<div class="row mb-3">
+		<div class="col-sm-auto">
+			<small class="text-body-secondary">
+				Choose the Row Selection Type to change how the DataGrid handles Row Clicks.
+			</small>
+		</div>
+	</div>
+</div>
+
+<DataGrid Data="GridData"
+		  Bordered="false"
+		  IsLoading="isLoading"
+		  InitialPageSize="5"
+		  SelectionType="SelectionType"
+		  OnRefreshData="RefreshGridDataAsync"
+		  OnExportData="ExportDataGrid"
+		  ShowFooter="true">
+	<DataGridTitleTemplate>
+		<div class="fs-5">Basic Usage</div>
+		<div class="text-body-secondary">Explore the toolbar buttons for additional features</div>
+	</DataGridTitleTemplate>
+	<DataGridColumn Field="@nameof(PersonData.Id)" DefaultSortColumn="true" VisibleInColumnChooser="false" />
+	<DataGridColumn Field="@nameof(PersonData.FullName)" Header="Full Name" />
+	<DataGridColumn Filterable="false" Sortable="false" Header="LastName">
+		@context.Name.Last
+	</DataGridColumn>
+	<DataGridColumn Field="@nameof(PersonData.Email)" Visible="false" Header="Email (hidden by default)">
+		<a href="mailto:@(context.Email)">@(context.Email)</a>
+	</DataGridColumn>
+	<DataGridColumn Field="@nameof(PersonData.Paid)" Visible="false" />
+	<DataGridColumn Field="@nameof(PersonData.Balance)" Format="C" Align="TextAlign.End" Aggregate="AggregateType.Sum">
+		<HeaderTemplate>
+			<i class="bi bi-house me-2" inert aria-hidden="true"></i> Balance
+		</HeaderTemplate>
+	</DataGridColumn>
+	<DataGridColumn Field="@nameof(PersonData.Registered)" />
+	<DataGridColumn Field="@nameof(PersonData.ActiveDataOffset)" Header="DateOffset (searchable=false)" Searchable="false" Filterable="false" />
+	<DataGridColumn Field="@nameof(PersonData.CreditCardType)" Header="Enum" />
+	<DataGridLoadingDataTemplate>
+		<span class="text-body-emphasis">Show Case - Custom Loading Template...</span>
+		<br />
+		<Progress Indeterminate="true"
+				  Color="BackgroundColor.Primary"
+				  AriaLabel="loading..."
+				  Width="240px" />
+	</DataGridLoadingDataTemplate>
+</DataGrid>
+
+@code {
+
+	// [PersistentState]: in the Blazor Web App the server loads the data and writes it into the page it sends.
+	// WebAssembly reads it back before OnInitializedAsync, so it neither loads the data again nor shows the
+	// grid as loading over rows that are already there. A standalone app has nothing to read back and loads.
+	[PersistentState]
+	public PersonData[]? GridData { get; set; }
+
+	private bool isLoading = true;
+
+	private SelectionType SelectionType { get; set; } = SelectionType.Multiple;
+
+	private int RecordsToShow { get; set; } = 122;
+
+	// The original downloads a CSV file through the Runtime's file system. Here it only says what it would export.
+	private async Task ExportDataGrid() {
+		if (this.GridData is not null) {
+			await Task.Delay(500);
+			Toaster.Show($"{this.GridData.Length} rows would be exported.", "Export", "DataGrid");
+		}
+	}
+
+	// The original loads made-up people from a web service. Here they are made up locally, after a short wait.
+	private async Task RefreshGridDataAsync() {
+		if (RecordsToShow > 500) {
+			RecordsToShow = 500;
+		}
+		if (RecordsToShow < 0) {
+			RecordsToShow = 22;
+		}
+		await Task.Delay(750);
+		GridData = DemoPeople.Create(RecordsToShow);
+	}
+
+	protected override async Task OnInitializedAsync() {
+		if (GridData is not null) {
+			isLoading = false;
+			return;
+		}
+		try {
+			await RefreshGridDataAsync();
+		} finally {
+			isLoading = false;
+		}
+	}
+
+}

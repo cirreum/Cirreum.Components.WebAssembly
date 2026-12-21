@@ -14,6 +14,12 @@
 	case nameof(ContextMenuLink):
 		<ContextMenuLink Content="Content"><MenuItem Label="Item" /></ContextMenuLink>
 		break;
+	case nameof(DataGrid<>):
+		<DataGrid TData="Person" Data="@([new(1, "Ben", 30), new(2, "Ann", 20), new(3, "Cat", 40)])">
+			<DataGridColumn TData="Person" Field="Name" />
+			<DataGridColumn TData="Person" Field="Age" DefaultSortColumn="true" DefaultSortDescending="true" />
+		</DataGrid>
+		break;
 	case nameof(Dialog):
 		<Dialog>Content</Dialog>
 		break;

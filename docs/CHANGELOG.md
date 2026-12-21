@@ -139,6 +139,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Guid`, `char`, `DateOnly`, `TimeOnly` and `TimeSpan` columns have a filter. It opened empty. Dates and times use the
   browser's pickers and start at the column's first and last values.
 - "Is null" and "Is not null" work on a nullable enum column. They threw.
+- A `DataGrid` given its data from the start shows its rows in its first render, so a server render sends them. It sent
+  "No records to display", and a WebAssembly app showed that briefly before the rows. `IsLoading`, the refresh button
+  and `RefreshAsync` work as before.
 - Sorting a `DataGrid` by a nested field, such as `Address.City`, works when an object above it is null; those rows
   sort with the empty values. It threw.
 - The `DataGrid` pager centers its items when they wrap onto more than one line, as intended. Its script was given the
